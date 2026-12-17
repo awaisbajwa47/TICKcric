@@ -1,0 +1,279 @@
+/**
+ * Deterministic DEMO row & seat generator for TICKcric.
+ *
+ * IMPORTANT DATA ACCURACY:
+ *  - All rows, seat numbers, availability states, and prices generated here are
+ *    clearly labelled DEMO data for booking-flow demonstration.
+ *  - Official PCB per-enclosure seat counts and physical seat numbering are NOT
+ *    published; sample seats do not represent actual physical stadium capacities.
+ *  - GSL seats strictly use GSL enclosure data; NSK seats strictly use NSK
+ *    enclosure data. The two stadiums are never mixed.
+ */
+
+export const MAX_SEATS_PER_BOOKING = 6;
+
+// Clearly labelled DEMO ticket prices (PKR) per venue & tier key.
+const DEMO_TIER_PRICES = {
+  'gaddafi-stadium-lahore': {
+    pavilion: 15000,
+    vvip: 10000,
+    vip: 6000,
+    premium: 3500,
+    firstClass: 2000,
+    general: 1000,
+  },
+  'national-stadium-karachi': {
+    pavilion: 18000,
+    vvip: 10000,
+    vip: 5500,
+    premium: 3000,
+    firstClassGeneral: 1500,
+  },
+};
+
+export function getDemoUnitPrice(stadiumId, tierKey) {
+  return DEMO_TIER_PRICES[stadiumId]?.[tierKey] ?? 2500;
+}
+
+function hashString(str) {
+  let hash = 2166136261;
+  for (let i = 0; i < str.length; i += 1) {
+    hash ^= str.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
+
+function getDemoSeatState(seedKey, sectionId, rowIdx, seatNum) {
+  const h = hashString(`${seedKey}:${sectionId}:${rowIdx}:${seatNum}`) % 100;
+  // ~18% booked (Grey), ~7% temporarily unavailable (Red), ~75% available (Green)
+  if (h < 18) return 'booked';
+  if (h < 25) return 'unavailable';
+  return 'available';
+}
+
+/**
+ * Generates DEMO seating sections for a single stadium + enclosure + match.
+ * Sections are ordered Back (top, furthest from pitch) → Front (bottom, closest to pitch).
+ */
+export function generateEnclosureSeating({
+  stadium,
+  segment,
+  matchId,
+  tierKey,
+  userBookedSeats = [],
+}) {
+  if (!stadium || !segment) {
+    return {
+      sections: [],
+      totalSeats: 0,
+      availableSeats: 0,
+      bookedSeats: 0,
+      unavailableSeats: 0,
+      unitPrice: 0,
+    };
+  }
+
+  const bookedByUserSet = new Set(userBookedSeats);
+  const seedKey = `${matchId || 'demo'}:${stadium.id}:${segment.id}`;
+  const isGsl = stadium.id === 'gaddafi-stadium-lahore';
+  const isNsk = stadium.id === 'national-stadium-karachi';
+  const resolvedTierKey = tierKey || segment.tier;
+  const unitPrice = getDemoUnitPrice(stadium.id, resolvedTierKey);
+
+  let sectionSpecs = [];
+
+  if (segment.id === 'main-pavilion') {
+    sectionSpecs = isNsk
+      ? [
+          {
+            id: 'nsk-floor-3',
+            title: '3rd Floor — Hospitality Boxes 13–24 (Demo Grid)',
+            subtitle: 'Elevated central viewing suites • 12 boxes',
+            standAccent: '#1D4ED8',
+            rows: ['B3-C', 'B3-B', 'B3-A'].map((label) => ({ label, seatsPerSide: 6 })),
+          },
+          {
+            id: 'nsk-floor-2',
+            title: '2nd Floor — Hospitality Boxes 1–12 (Demo Grid)',
+            subtitle: 'Lower hospitality boxes • 12 boxes',
+            standAccent: '#E2E8F0',
+            rows: ['B2-C', 'B2-B', 'B2-A'].map((label) => ({ label, seatsPerSide: 6 })),
+          },
+        ]
+      : [
+          {
+            id: 'gsl-pavilion-upper',
+            title: 'Main Pavilion — Upper Suites (Demo Grid)',
+            subtitle: 'Elevated central pavilion balcony',
+            standAccent: '#F1F5F9',
+            rows: ['P-D', 'P-C'].map((label) => ({ label, seatsPerSide: 6 })),
+          },
+          {
+            id: 'gsl-pavilion-lower',
+            title: 'Main Pavilion — Lower Box Seating (Demo Grid)',
+            subtitle: 'Direct central pitch view • Pavilion Gold facade',
+            standAccent: '#15994E',
+            rows: ['P-B', 'P-A'].map((label) => ({ label, seatsPerSide: 6 })),
+          },
+        ];
+  } else if (segment.id.startsWith('gallery-')) {
+    const prefix = segment.id === 'gallery-1' ? 'G1' : 'G2';
+    sectionSpecs = [
+      {
+        id: `gsl-${segment.id}`,
+        title: `${segment.name} — Elevated Far End Gallery (Demo Grid)`,
+        subtitle: 'Straight-down-the-wicket sightline',
+        standAccent: '#CBD5E1',
+        rows: ['E', 'D', 'C', 'B', 'A'].map((letter) => ({
+          label: `${prefix}-${letter}`,
+          seatsPerSide: 5,
+        })),
+      },
+    ];
+  } else if (segment.id === 'far-end-box-seat') {
+    sectionSpecs = [
+      {
+        id: 'gsl-far-end-boxes',
+        title: 'Far End Box / Seat — Hospitality Deck (Demo Grid)',
+        subtitle: 'Elevated Far End Pavilion viewing boxes',
+        standAccent: '#C69214',
+        rows: ['FE-D', 'FE-C', 'FE-B', 'FE-A'].map((label) => ({
+          label,
+          seatsPerSide: 6,
+        })),
+      },
+    ];
+  } else if (isGsl) {
+    // Gaddafi Stadium Lahore: Upper White Bowl (G–L) + Lower Green Bowl (A–F)
+    sectionSpecs = [
+      {
+        id: 'gsl-upper-white',
+        title: 'Upper Bowl — White Stand Section (Rows G–L · Demo)',
+        subtitle: 'Elevated full-ground view',
+        standAccent: '#F1F5F9',
+        rows: ['L', 'K', 'J', 'I', 'H', 'G'].map((label) => ({ label, seatsPerSide: 8 })),
+      },
+      {
+        id: 'gsl-lower-green',
+        title: 'Lower Bowl — Green Stand Section (Rows A–F · Demo)',
+        subtitle: 'Closer to the boundary rope (2025 re-profiled bowl)',
+        standAccent: '#15994E',
+        rows: ['F', 'E', 'D', 'C', 'B', 'A'].map((label) => ({ label, seatsPerSide: 8 })),
+      },
+    ];
+  } else {
+    // National Stadium Karachi: authentic stand colour metadata + upper/lower demo sections
+    const standAccent = segment.seatColor || '#1D63D8';
+    sectionSpecs = [
+      {
+        id: 'nsk-upper',
+        title: 'Upper Stand Section (Rows F–J · Demo)',
+        subtitle: 'Elevated pre-demolition schematic rows',
+        standAccent,
+        rows: ['J', 'I', 'H', 'G', 'F'].map((label) => ({ label, seatsPerSide: 8 })),
+      },
+      {
+        id: 'nsk-lower',
+        title: 'Lower Stand Section (Rows A–E · Demo)',
+        subtitle: 'Boundary-side pre-demolition schematic rows',
+        standAccent,
+        rows: ['E', 'D', 'C', 'B', 'A'].map((label) => ({ label, seatsPerSide: 8 })),
+      },
+    ];
+  }
+
+  let totalSeats = 0;
+  let availableSeats = 0;
+  let bookedSeats = 0;
+  let unavailableSeats = 0;
+
+  const sections = sectionSpecs.map((spec) => {
+    const rows = spec.rows.map((rowSpec, rowIdx) => {
+      const count = rowSpec.seatsPerSide * 2;
+      const seats = [];
+      for (let num = 1; num <= count; num += 1) {
+        const padded = String(num).padStart(2, '0');
+        const code = `${rowSpec.label}-${padded}`;
+        const uid = `${stadium.id}:${segment.id}:${code}`;
+        const bookedByUser = bookedByUserSet.has(code) || bookedByUserSet.has(uid);
+        const status = bookedByUser
+          ? 'booked'
+          : getDemoSeatState(seedKey, spec.id, rowIdx, num);
+
+        totalSeats += 1;
+        if (status === 'available') availableSeats += 1;
+        else if (status === 'booked') bookedSeats += 1;
+        else unavailableSeats += 1;
+
+        seats.push({
+          uid,
+          id: code,
+          stadiumId: stadium.id,
+          enclosureId: segment.id,
+          enclosureName: segment.name,
+          sectionId: spec.id,
+          sectionTitle: spec.title,
+          matchId: matchId || null,
+          row: rowSpec.label,
+          number: num,
+          side: num <= rowSpec.seatsPerSide ? 'left' : 'right',
+          status,
+          bookedByUser,
+          unitPrice,
+        });
+      }
+      return {
+        label: rowSpec.label,
+        seatsPerSide: rowSpec.seatsPerSide,
+        seats,
+      };
+    });
+
+    return {
+      id: spec.id,
+      title: spec.title,
+      subtitle: spec.subtitle,
+      standAccent: spec.standAccent,
+      rows,
+    };
+  });
+
+  return {
+    sections,
+    totalSeats,
+    availableSeats,
+    bookedSeats,
+    unavailableSeats,
+    unitPrice,
+  };
+}
+
+/**
+ * Finds `count` adjacent available seats closest to the central aisle,
+ * preferring front rows closest to the pitch first.
+ */
+export function findBestAdjacentSeats(sections, count = 2) {
+  const orderedSections = [...sections].reverse();
+  for (const section of orderedSections) {
+    const orderedRows = [...section.rows].reverse();
+    for (const row of orderedRows) {
+      const leftSeats = row.seats.filter((s) => s.side === 'left');
+      const rightSeats = row.seats.filter((s) => s.side === 'right');
+      for (const block of [rightSeats, [...leftSeats].reverse()]) {
+        let run = [];
+        for (const seat of block) {
+          if (seat.status === 'available') {
+            run.push(seat);
+            if (run.length === count) {
+              return run.sort((a, b) => a.number - b.number);
+            }
+          } else {
+            run = [];
+          }
+        }
+      }
+    }
+  }
+  return [];
+}
