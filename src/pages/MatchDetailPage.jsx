@@ -69,6 +69,11 @@ function buildTierOptions(stadium, tier) {
       return;
     }
 
+    if (norm.includes('far end') && stadium.modelConfig?.farEndBuilding) {
+      pushOption('far-end-pavilion', enc, 'far-end-pavilion');
+      return;
+    }
+
     if ((norm.includes('hospitality') || norm.includes('pavilion')) && mainPavilionSeg) {
       pushOption(slugifyOption(enc), enc, mainPavilionSeg.id);
       return;
@@ -166,7 +171,18 @@ export default function MatchDetailPage() {
   const selectedSegmentId = selectedOption?.segmentId || null;
   const matchedSegment =
     stadium && selectedSegmentId
-      ? stadium.layout?.find((seg) => seg.id === selectedSegmentId) || null
+      ? stadium.layout?.find((seg) => seg.id === selectedSegmentId) ||
+        (selectedSegmentId === 'far-end-pavilion' && stadium.modelConfig?.farEndBuilding
+          ? {
+              id: 'far-end-pavilion',
+              name:
+                stadium.id === 'national-stadium-karachi'
+                  ? 'Opposite Pavilion'
+                  : 'Far End Box/Seat',
+              tier: 'pavilion',
+              gate: null,
+            }
+          : null)
       : null;
 
   const seatingSegment = useMemo(() => {
@@ -389,6 +405,27 @@ export default function MatchDetailPage() {
     navigate('/checkout', { state: { checkoutDraft: draft } });
   };
 
+  const allEnclosureGroups = stadium.tiers.map((tier) => ({
+    tierId: tier.id,
+    tierName: tier.name,
+    options: (tierOptionsMap[tier.id] || []).map((opt) => ({
+      ...opt,
+      compositeValue: `${tier.id}::${opt.value}`,
+    })),
+  }));
+
+  const handleSelectCompositeOption = (compositeVal) => {
+    const [nextTierId, nextOptVal] = String(compositeVal).split('::');
+    if (nextTierId && nextOptVal) {
+      setSelectedTierId(nextTierId);
+      setSelectedOptionValue(nextOptVal);
+      setReservedPass(null);
+    } else {
+      setSelectedOptionValue(compositeVal);
+      setReservedPass(null);
+    }
+  };
+
   const isPreviewSeatSelected = Boolean(
     previewSeat && selectedSeats.some((s) => s.uid === previewSeat.uid)
   );
@@ -488,12 +525,11 @@ export default function MatchDetailPage() {
               tierName={activeTier.name}
               tierColor={matchedSegment?.seatColor || tierMeta.hex}
               enclosureName={selectedEnclosure}
-              enclosureOptions={activeOptions}
-              selectedOptionValue={selectedOption?.value}
-              onChangeOption={(val) => {
-                setSelectedOptionValue(val);
-                setReservedPass(null);
-              }}
+              enclosureGroups={allEnclosureGroups}
+              selectedOptionValue={
+                activeTier && selectedOption ? `${activeTier.id}::${selectedOption.value}` : ''
+              }
+              onChangeOption={handleSelectCompositeOption}
               gate={matchedSegment?.gate || null}
               selectedSeats={selectedSeats}
               onRemoveSeat={handleToggleSeat}

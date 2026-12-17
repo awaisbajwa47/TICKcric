@@ -247,12 +247,49 @@ export default function StadiumMap({ stadium, selectedId, onSelect, highlightTie
         );
       })}
 
-      {/* Top plan header label */}
-      {stadium.topPlanLabel && (
-        <text x={C} y={-5} textAnchor="middle" fill="#94A3B8" fontSize="8" fontWeight="600">
-          {stadium.topPlanLabel}
-        </text>
-      )}
+      {/* Top plan header / clickable Far End Pavilion pill */}
+      {stadium.topPlanLabel && (() => {
+        const isKarachi = stadium.id === 'national-stadium-karachi';
+        const farEndSelected = selectedId === 'far-end-pavilion';
+        const farEndSeg = {
+          id: 'far-end-pavilion',
+          name: isKarachi ? 'Opposite Pavilion' : 'Far End Pavilion',
+          tier: 'pavilion',
+          gate: null,
+          note: isKarachi
+            ? 'Opposite pavilion at the Scoreboard / Media End.'
+            : 'Far End Pavilion (Far End Box/Seat) between Entrance A and Entrance B.',
+        };
+        return (
+          <g
+            onClick={() => onSelect?.(farEndSeg)}
+            className="cursor-pointer"
+            data-segment-id="far-end-pavilion"
+          >
+            <title>{farEndSeg.name} — Click to select</title>
+            <rect
+              x={C - 118}
+              y={-15}
+              width="236"
+              height="15"
+              rx="5"
+              fill={farEndSelected ? '#10B981' : '#1E293B'}
+              stroke={farEndSelected ? '#FFFFFF' : '#475569'}
+              strokeWidth={farEndSelected ? '1.6' : '0.8'}
+            />
+            <text
+              x={C}
+              y={-4.8}
+              textAnchor="middle"
+              fill={farEndSelected ? '#020617' : '#CBD5E1'}
+              fontSize="7.5"
+              fontWeight="700"
+            >
+              {stadium.topPlanLabel}
+            </text>
+          </g>
+        );
+      })()}
 
       {/* Playing field */}
       <circle cx={C} cy={C} r={R_FIELD} fill="#2F8A3B" />

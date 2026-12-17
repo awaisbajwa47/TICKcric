@@ -87,11 +87,18 @@ function computeStandSeatPlacements(seg, seating, stadiumId) {
 
   const placements = [];
   const isMainPavilion = seg.id === 'main-pavilion';
+  const isFarEndPavilion = seg.id === 'far-end-pavilion';
   const isKarachi = stadiumId === 'national-stadium-karachi';
 
-  if (isMainPavilion) {
-    const pavWidth = isKarachi ? 34 : 26;
-    const frontR = LOWER.rStart + 4.3;
+  if (isMainPavilion || isFarEndPavilion) {
+    const pavWidth = isFarEndPavilion
+      ? isKarachi
+        ? 36
+        : 44
+      : isKarachi
+        ? 34
+        : 26;
+    const frontR = isFarEndPavilion ? STAND_BACK + 1.4 : LOWER.rStart + 4.3;
     const rotY = -deg2rad(seg.mid) - Math.PI / 2;
     const center = polar3(frontR, seg.mid, 0);
     const rad = deg2rad(seg.mid);
@@ -101,8 +108,13 @@ function computeStandSeatPlacements(seg, seating, stadiumId) {
     const oz = Math.sin(rad);
 
     seating.sections.forEach((section, secIdx) => {
-      const floorBaseY =
-        seating.sections.length > 1
+      const floorBaseY = isFarEndPavilion
+        ? seating.sections.length > 1
+          ? secIdx === 0
+            ? 14.5
+            : 9.2
+          : 12.2
+        : seating.sections.length > 1
           ? secIdx === 0
             ? isKarachi
               ? 18.2
@@ -739,15 +751,79 @@ function MainPavilion({
   );
 }
 
-function FarEndPavilion({ angle, width = 50, height = 22, depth = 12 }) {
+function FarEndPavilion({
+  seg,
+  angle,
+  width = 50,
+  height = 22,
+  depth = 12,
+  isSelected,
+  isHovered,
+  showingIndividualSeats,
+  onSelect,
+  onHover,
+}) {
   const pos = polar3(STAND_BACK + 8, angle, 0);
   const rotY = -deg2rad(angle) + Math.PI / 2;
+  const emissive =
+    !showingIndividualSeats && isHovered ? '#FACC15' : isSelected ? '#10B981' : '#000000';
+  const emissiveIntensity = !showingIndividualSeats && isHovered ? 0.35 : isSelected ? 0.18 : 0;
+
+  const touchGesture = useTouchLongPress(
+    () => seg && onHover?.(seg.id),
+    showingIndividualSeats || !seg
+  );
+
   return (
-    <group position={pos} rotation={[0, rotY, 0]}>
+    <group
+      position={pos}
+      rotation={[0, rotY, 0]}
+      onPointerDown={(e) => {
+        if (!seg || showingIndividualSeats) return;
+        e.stopPropagation();
+        touchGesture.onPointerDown(e);
+      }}
+      onPointerMove={touchGesture.onPointerMove}
+      onPointerUp={touchGesture.onPointerUp}
+      onPointerCancel={touchGesture.onPointerCancel}
+      onClick={(e) => {
+        if (!seg) return;
+        e.stopPropagation();
+        if (showingIndividualSeats) return;
+        if (touchGesture.consumeLongPress()) return;
+        onSelect?.(seg);
+      }}
+      onPointerOver={(e) => {
+        if (!seg || e.pointerType === 'touch' || showingIndividualSeats) return;
+        e.stopPropagation();
+        onHover?.(seg.id);
+        document.body.style.cursor = 'pointer';
+      }}
+      onPointerOut={(e) => {
+        if (!seg || e.pointerType === 'touch') return;
+        e.stopPropagation();
+        onHover?.((prev) => (prev === seg.id ? null : prev));
+        document.body.style.cursor = '';
+      }}
+    >
       <mesh position={[0, height / 2, 0]}>
         <boxGeometry args={[width, height, depth]} />
-        <meshStandardMaterial color="#E2E8F0" />
+        <meshStandardMaterial
+          color="#E2E8F0"
+          emissive={emissive}
+          emissiveIntensity={emissiveIntensity}
+        />
       </mesh>
+      {(isHovered || isSelected) && (
+        <mesh position={[0, height + 0.6, 0]}>
+          <boxGeometry args={[width + 1.4, 1.1, depth + 1.4]} />
+          <meshStandardMaterial
+            color={isHovered && !showingIndividualSeats ? '#FACC15' : '#10B981'}
+            emissive={isHovered && !showingIndividualSeats ? '#FACC15' : '#10B981'}
+            emissiveIntensity={0.65}
+          />
+        </mesh>
+      )}
       {[height * 0.28, height * 0.56, height * 0.84].map((y) => (
         <mesh key={y} position={[0, y, -depth / 2 - 0.05]}>
           <planeGeometry args={[width - 4, 2.4]} />
@@ -944,6 +1020,7 @@ function LabelProjector({ segments, screens, labelRefs, hoveredSeatPos, seatTool
 
 function Scene({
   segments,
+  farEndSeg,
   modelConfig,
   selectedId,
   hoverId,
@@ -1041,10 +1118,18 @@ function Scene({
 
       {farEndBuilding && (
         <FarEndPavilion
+          seg={farEndSeg}
           angle={farEndBuilding.angle}
           width={farEndBuilding.width}
           height={farEndBuilding.height}
           depth={farEndBuilding.depth}
+          isSelected={selectedId === 'far-end-pavilion'}
+          isHovered={hoverId === 'far-end-pavilion'}
+          showingIndividualSeats={Boolean(
+            showStandSeats && selectedId === 'far-end-pavilion' && seatPlacements.length > 0
+          )}
+          onSelect={onSelect}
+          onHover={setHoverId}
         />
       )}
 
@@ -1091,6 +1176,24 @@ export default function Stadium3D({
   onHoverSeat,
 }) {
   const segments = useMemo(() => computeSegments(stadium.layout), [stadium]);
+  const farEndSeg = useMemo(() => {
+    const fb = stadium.modelConfig?.farEndBuilding;
+    if (!fb) return null;
+    const isKarachi = stadium.id === 'national-stadium-karachi';
+    return {
+      id: 'far-end-pavilion',
+      name: isKarachi ? 'Opposite Pavilion' : 'Far End Pavilion',
+      tier: 'pavilion',
+      mid: fb.angle,
+      start: fb.angle - 14,
+      end: fb.angle + 14,
+      sweep: 28,
+      gate: null,
+      note: isKarachi
+        ? 'Opposite pavilion building at the Scoreboard / Media End.'
+        : 'Far End Pavilion (Far End Box/Seat) between Entrance A and Entrance B.',
+    };
+  }, [stadium]);
   const screens = stadium.modelConfig?.screens || [];
   const [showLabels, setShowLabels] = useState(true);
   const [view, setView] = useState(null);
@@ -1104,8 +1207,12 @@ export default function Stadium3D({
   const labelRefs = useRef({});
   const seatTooltipRef = useRef(null);
 
-  const selectedSeg = segments.find((s) => s.id === selectedId) || null;
-  const hoveredSeg = segments.find((s) => s.id === hoverId) || null;
+  const selectedSeg =
+    segments.find((s) => s.id === selectedId) ||
+    (farEndSeg && farEndSeg.id === selectedId ? farEndSeg : null);
+  const hoveredSeg =
+    segments.find((s) => s.id === hoverId) ||
+    (farEndSeg && farEndSeg.id === hoverId ? farEndSeg : null);
   const hoveredTierMeta = hoveredSeg ? getTierMeta(stadium.id, hoveredSeg.tier) : null;
 
   // Always have seating data ready even when Stadium3D is rendered on Homepage (/) or /stadiums
@@ -1168,6 +1275,14 @@ export default function Stadium3D({
       setView({
         pos: polar3(48, seg.mid, 22),
         target: polar3(84, seg.mid, 14),
+        key: Date.now(),
+      });
+      return;
+    }
+    if (seg.id === 'far-end-pavilion') {
+      setView({
+        pos: polar3(60, seg.mid, 24),
+        target: polar3(STAND_BACK + 4, seg.mid, 13),
         key: Date.now(),
       });
       return;
@@ -1290,6 +1405,7 @@ export default function Stadium3D({
       >
         <Scene
           segments={segments}
+          farEndSeg={farEndSeg}
           modelConfig={stadium.modelConfig}
           showLabels={showLabels}
           selectedId={selectedId}

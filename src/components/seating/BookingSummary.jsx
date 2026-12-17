@@ -18,6 +18,7 @@ export default function BookingSummary({
   tierColor,
   enclosureName,
   enclosureOptions,
+  enclosureGroups,
   selectedOptionValue,
   onChangeOption,
   gate,
@@ -60,8 +61,9 @@ export default function BookingSummary({
         </span>
       </div>
 
-      {/* Optional Enclosure Dropdown (used inside MatchDetailPage) */}
-      {Array.isArray(enclosureOptions) && enclosureOptions.length > 0 && (
+      {/* Optional Enclosure Dropdown (grouped across all tiers or single-tier list) */}
+      {((Array.isArray(enclosureGroups) && enclosureGroups.length > 0) ||
+        (Array.isArray(enclosureOptions) && enclosureOptions.length > 0)) && (
         <div className="mt-4">
           <label
             htmlFor="enclosure-select"
@@ -78,11 +80,21 @@ export default function BookingSummary({
             }}
             className="mt-2 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white outline-none focus:border-emerald-500"
           >
-            {enclosureOptions.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
+            {Array.isArray(enclosureGroups) && enclosureGroups.length > 0
+              ? enclosureGroups.map((group) => (
+                  <optgroup key={group.tierId} label={group.tierName}>
+                    {group.options.map((opt) => (
+                      <option key={opt.compositeValue} value={opt.compositeValue}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))
+              : enclosureOptions.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
           </select>
         </div>
       )}
