@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -16,21 +16,22 @@ import {
   CheckCircle2,
   Armchair,
   Info,
+  LogIn,
 } from 'lucide-react';
 import {
   calculateCheckoutTotals,
   clearCheckoutDraft,
-  generateDemoBookingReference,
   loadCheckoutDraft,
   saveCheckoutDraft,
   validateCustomerInfo,
 } from '../utils/checkoutSession';
-import { buildBookingVerification } from '../utils/eTicket';
-import { saveDemoPass } from '../utils/demoPasses';
+import { useAuth } from '../context/AuthContext';
+import { submitBooking } from '../services/bookingService';
 
 export default function CheckoutPage() {
   const location = useLocation();
   const navigate = useNavigate();
+  const { user, profile, isSupabaseConfigured } = useAuth();
 
   // Prefer navigation state if provided, otherwise fall back to persisted session draft
   const [draft] = useState(() => {
@@ -55,6 +56,18 @@ export default function CheckoutPage() {
   const [errors, setErrors] = useState({});
   const [submitAttempted, setSubmitAttempted] = useState(false);
   const [shakeCount, setShakeCount] = useState(0);
+  const [serverError, setServerError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+
+  // Pre-fill customer fields from authenticated Supabase profile when available
+  useEffect(() => {
+    if (!user && !profile) return;
+    setForm((prev) => ({
+      fullName: prev.fullName || profile?.full_name || user?.user_metadata?.full_name || '',
+      email: prev.email || user?.email || profile?.email || '',
+      phone: prev.phone || profile?.phone || user?.user_metadata?.phone || '',
+    }));
+  }, [user, profile]);
 
   if (!draft || !Array.isArray(draft.selectedSeats) || draft.selectedSeats.length === 0) {
     return (
@@ -121,10 +134,11 @@ export default function CheckoutPage() {
     });
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setSubmitAttempted(true);
     setTouched({ fullName: true, email: true, phone: true });
+    setServerError('');
 
     const validation = validateCustomerInfo(form);
     setErrors(validation.errors);
@@ -133,60 +147,33 @@ export default function CheckoutPage() {
       return;
     }
 
-    const bookingReference = generateDemoBookingReference(draft.stadiumId);
-    const bookingId = `demo-${Date.now()}`;
-    const verification = buildBookingVerification({
-      id: bookingId,
-      bookingReference,
-      stadiumId: draft.stadiumId,
-      stadiumName: draft.stadiumName,
-      city: draft.stadiumCity,
-      matchId: draft.matchId || 'demo-match',
-      seats: selectedSeatLabels,
-    });
-    const pass = {
-      id: bookingId,
-      bookingReference,
-      verificationId: verification.verificationId,
-      ticketStatus: 'Demo Confirmed',
-      isDemo: true,
-      matchId: draft.matchId || 'demo-match',
-      stadiumId: draft.stadiumId,
-      segmentId: draft.segmentId || null,
-      series: draft.series || 'TICKcric Demo Fixture',
-      format: draft.format || 'T20I',
-      matchTitle: draft.matchTitle,
-      flags: draft.flags || '',
-      stadiumName: draft.stadiumName,
-      city: draft.stadiumCity,
-      displayDate: draft.displayDate || 'TBA',
-      time: draft.time || 'TBA',
-      tierName: draft.tierName,
-      tierColor: draft.tierColor || '#15994E',
-      enclosure: draft.enclosure,
-      gate: draft.gate || null,
-      quantity: pricing.quantity,
-      unitPrice: pricing.unitPrice,
-      subtotal: pricing.subtotal,
-      serviceCharge: pricing.serviceCharge,
-      serviceChargeLabel: pricing.serviceChargeLabel,
-      totalPrice: pricing.finalTotal,
-      rows: selectedRows,
-      seats: selectedSeatLabels,
-      seatUids: draft.selectedSeats.map((s) => s.uid),
-      attendeeName: validation.cleaned.fullName,
-      attendeeEmail: validation.cleaned.email,
-      attendeePhone: validation.cleaned.phone,
-      createdAt: new Date().toISOString(),
-    };
+    if (isSupabaseConfigured && !user) {
+      setServerError('Please sign in first so your seats can be atomically reserved on the server.');
+      return;
+    }
 
-    saveDemoPass(pass);
-    clearCheckoutDraft();
+    setSubmitting(true);
+    try {
+      const { booking: pass, error } = await submitBooking({
+        draft,
+        customer: validation.cleaned,
+        pricing,
+        user,
+      });
 
-    navigate(`/booking-confirmation/${encodeURIComponent(bookingReference)}`, {
-      replace: true,
-      state: { booking: pass },
-    });
+      if (error || !pass) {
+        setServerError(error?.message || 'Booking could not be completed. Please try again.');
+        return;
+      }
+
+      clearCheckoutDraft();
+      navigate(`/booking-confirmation/${encodeURIComponent(pass.bookingReference)}`, {
+        replace: true,
+        state: { booking: pass },
+      });
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -408,6 +395,33 @@ export default function CheckoutPage() {
               </p>
             </div>
 
+            {/* Server Sign-In Prompt (only shown when Supabase is active & user is signed out) */}
+            {isSupabaseConfigured && !user && (
+              <div className="mt-5 flex flex-col justify-between gap-3 rounded-2xl border border-[#35D07F]/40 bg-[#35D07F]/10 p-4 text-xs sm:flex-row sm:items-center">
+                <p className="text-slate-200">
+                  <strong className="text-white">Sign in required for server booking:</strong> Your
+                  selected seats are safely saved while you sign in.
+                </p>
+                <Link
+                  to="/login?redirect=%2Fcheckout"
+                  className="btn-book-feedback inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[#35D07F] px-4 py-2 text-xs font-bold text-[#101820]"
+                >
+                  <LogIn className="h-3.5 w-3.5" />
+                  Sign In
+                </Link>
+              </div>
+            )}
+
+            {serverError && (
+              <div
+                role="alert"
+                className="animate-field-shake mt-5 flex items-start gap-2 rounded-2xl border border-rose-500/40 bg-rose-500/10 p-3.5 text-xs font-medium text-rose-300"
+              >
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>{serverError}</span>
+              </div>
+            )}
+
             {/* Form Action Buttons */}
             <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
               <button
@@ -421,11 +435,14 @@ export default function CheckoutPage() {
 
               <button
                 type="submit"
+                disabled={submitting}
                 data-testid="confirm-booking-btn"
-                className="btn-book-feedback inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-500 px-6 py-3 text-sm font-bold text-slate-950 shadow-lg shadow-emerald-500/20"
+                className="btn-book-feedback inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-500 px-6 py-3 text-sm font-bold text-slate-950 shadow-lg shadow-emerald-500/20 disabled:opacity-60"
               >
                 <Ticket className="h-4 w-4" />
-                Confirm Demo Booking (PKR {pricing.finalTotal.toLocaleString()})
+                {submitting
+                  ? 'Confirming Booking...'
+                  : `Confirm Demo Booking (PKR ${pricing.finalTotal.toLocaleString()})`}
               </button>
             </div>
           </form>

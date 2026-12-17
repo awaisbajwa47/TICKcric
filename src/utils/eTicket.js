@@ -152,6 +152,8 @@ export function normalizeTicket(pass) {
     verificationId,
     qrPayload,
     ticketStatus: pass?.ticketStatus || 'Demo Confirmed',
+    paymentStatus: pass?.paymentStatus || 'unpaid_demo',
+    storageBackend: pass?.storageBackend || 'local',
     isDemo: true,
     matchId: pass?.matchId || 'demo-match',
     segmentId: pass?.segmentId || null,

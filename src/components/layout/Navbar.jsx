@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Link, NavLink, useLocation } from 'react-router-dom';
-import { Menu, X, Calendar, HelpCircle, Ticket } from 'lucide-react';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { Menu, X, Calendar, HelpCircle, Ticket, LogIn, User, LogOut } from 'lucide-react';
 import { loadDemoPasses } from '../../utils/demoPasses';
+import { useAuth } from '../../context/AuthContext';
+import { fetchUserBookings } from '../../services/bookingService';
 
 const NAV_LINKS = [
   { to: '/', label: 'Home' },
@@ -15,10 +17,17 @@ export default function Navbar() {
   const [ticketCount, setTicketCount] = useState(() => loadDemoPasses().length);
   const [bounceKey, setBounceKey] = useState(0);
   const location = useLocation();
+  const navigate = useNavigate();
+  const { user, profile, isSupabaseConfigured, signOut } = useAuth();
 
   useEffect(() => {
-    const syncCount = () => {
-      const nextCount = loadDemoPasses().length;
+    let active = true;
+    const syncCount = async () => {
+      const nextCount =
+        isSupabaseConfigured && user
+          ? (await fetchUserBookings(user)).length
+          : loadDemoPasses().length;
+      if (!active) return;
       setTicketCount((prev) => {
         if (nextCount !== prev) {
           setBounceKey((k) => k + 1);
@@ -31,10 +40,23 @@ export default function Navbar() {
     window.addEventListener('tickcric:passes-changed', syncCount);
     window.addEventListener('storage', syncCount);
     return () => {
+      active = false;
       window.removeEventListener('tickcric:passes-changed', syncCount);
       window.removeEventListener('storage', syncCount);
     };
-  }, [location.pathname]);
+  }, [location.pathname, isSupabaseConfigured, user]);
+
+  const handleLogout = async () => {
+    await signOut();
+    setMobileOpen(false);
+    navigate('/');
+  };
+
+  const displayName =
+    profile?.full_name?.split(' ')[0] ||
+    user?.user_metadata?.full_name?.split(' ')[0] ||
+    user?.email?.split('@')[0] ||
+    'Profile';
 
   return (
     <header className="sticky top-0 z-50 border-b border-[#213B33] bg-[#101820]/95 backdrop-blur-md">
@@ -90,8 +112,39 @@ export default function Navbar() {
           ))}
         </nav>
 
-        {/* Desktop CTA */}
+        {/* Desktop Auth + Primary CTA */}
         <div className="hidden items-center gap-2 md:flex">
+          {user ? (
+            <>
+              <Link
+                to="/profile"
+                data-testid="navbar-profile-link"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#2E5247] bg-[#172B25] px-3 py-2 text-xs font-semibold text-white transition hover:border-[#35D07F]/50"
+              >
+                <User className="h-3.5 w-3.5 text-[#35D07F]" />
+                <span>{displayName}</span>
+              </Link>
+              <button
+                type="button"
+                onClick={handleLogout}
+                aria-label="Sign out"
+                title="Sign out"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#213B33] bg-[#101820] text-[#9CA3AF] transition hover:border-rose-500/40 hover:text-rose-300"
+              >
+                <LogOut className="h-4 w-4" />
+              </button>
+            </>
+          ) : (
+            <Link
+              to="/login"
+              data-testid="navbar-login-link"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#2E5247] bg-[#172B25] px-3.5 py-2 text-xs font-semibold text-white transition hover:border-[#35D07F]/50"
+            >
+              <LogIn className="h-3.5 w-3.5 text-[#35D07F]" />
+              Sign In
+            </Link>
+          )}
+
           <Link
             to="/matches"
             className="btn-book-feedback inline-flex items-center gap-1.5 rounded-xl bg-[#35D07F] px-4 py-2 text-sm font-bold text-[#101820] shadow-md shadow-[#35D07F]/20"
@@ -138,7 +191,38 @@ export default function Navbar() {
                 )}
               </NavLink>
             ))}
+
+            {user ? (
+              <>
+                <NavLink
+                  to="/profile"
+                  onClick={() => setMobileOpen(false)}
+                  className="flex items-center gap-2 rounded-lg px-3.5 py-2.5 text-sm font-medium text-[#9CA3AF] hover:bg-[#172B25]/70 hover:text-white"
+                >
+                  <User className="h-4 w-4 text-[#35D07F]" />
+                  Profile ({displayName})
+                </NavLink>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="flex items-center gap-2 rounded-lg px-3.5 py-2.5 text-left text-sm font-medium text-rose-300 hover:bg-rose-500/10"
+                >
+                  <LogOut className="h-4 w-4" />
+                  Sign Out
+                </button>
+              </>
+            ) : (
+              <NavLink
+                to="/login"
+                onClick={() => setMobileOpen(false)}
+                className="flex items-center gap-2 rounded-lg px-3.5 py-2.5 text-sm font-medium text-[#9CA3AF] hover:bg-[#172B25]/70 hover:text-white"
+              >
+                <LogIn className="h-4 w-4 text-[#35D07F]" />
+                Sign In / Register
+              </NavLink>
+            )}
           </nav>
+
           <div className="mt-4 border-t border-[#213B33] pt-4">
             <Link
               to="/matches"

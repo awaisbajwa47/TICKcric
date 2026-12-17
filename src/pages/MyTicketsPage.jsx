@@ -1,8 +1,14 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Ticket, Calendar, ShieldCheck, ShieldAlert } from 'lucide-react';
-import { loadDemoPasses, removeDemoPass } from '../utils/demoPasses';
+import { Ticket, Calendar, ShieldCheck, ShieldAlert, UploadCloud, Database } from 'lucide-react';
+import { loadDemoPasses } from '../utils/demoPasses';
 import { getTicketStadiumInfo } from '../utils/eTicket';
+import { useAuth } from '../context/AuthContext';
+import {
+  cancelOrRemoveBooking,
+  fetchUserBookings,
+  migrateLocalPassesToSupabase,
+} from '../services/bookingService';
 import DigitalTicketCard from '../components/tickets/DigitalTicketCard';
 import TicketDetailModal from '../components/tickets/TicketDetailModal';
 import PageHeroBanner from '../components/common/PageHeroBanner';
@@ -14,9 +20,29 @@ const VENUE_FILTERS = [
 ];
 
 export default function MyTicketsPage() {
+  const { user, profile, isSupabaseConfigured } = useAuth();
   const [passes, setPasses] = useState(() => loadDemoPasses());
+  const [loadingTickets, setLoadingTickets] = useState(Boolean(isSupabaseConfigured && user));
   const [venueFilter, setVenueFilter] = useState('all');
   const [activeDetailPass, setActiveDetailPass] = useState(null);
+  const [localMigrationCount, setLocalMigrationCount] = useState(() => loadDemoPasses().length);
+  const [migrating, setMigrating] = useState(false);
+  const [migrationNote, setMigrationNote] = useState('');
+
+  const reloadTickets = useCallback(async () => {
+    setLoadingTickets(true);
+    try {
+      const list = await fetchUserBookings(user);
+      setPasses(list);
+      setLocalMigrationCount(loadDemoPasses().length);
+    } finally {
+      setLoadingTickets(false);
+    }
+  }, [user]);
+
+  useEffect(() => {
+    reloadTickets();
+  }, [reloadTickets, isSupabaseConfigured]);
 
   const counts = useMemo(() => {
     let gsl = 0;
@@ -37,11 +63,29 @@ export default function MyTicketsPage() {
     return passes.filter((p) => getTicketStadiumInfo(p).stadiumId === venueFilter);
   }, [passes, venueFilter]);
 
-  const handleRemove = (passId) => {
-    const updated = removeDemoPass(passId);
-    setPasses(updated);
+  const handleRemove = async (passId) => {
+    const target = passes.find((p) => p.id === passId);
+    if (!target) return;
+    await cancelOrRemoveBooking(target);
     if (activeDetailPass?.id === passId) {
       setActiveDetailPass(null);
+    }
+    await reloadTickets();
+  };
+
+  const handleMigrateLocal = async () => {
+    if (!user || migrating) return;
+    setMigrating(true);
+    setMigrationNote('');
+    try {
+      const result = await migrateLocalPassesToSupabase({ user, profile });
+      setMigrationNote(
+        `Migrated ${result.migrated} local pass${result.migrated === 1 ? '' : 'es'} to Supabase` +
+          (result.skipped > 0 ? ` (${result.skipped} skipped due to seat conflicts).` : '.')
+      );
+      await reloadTickets();
+    } finally {
+      setMigrating(false);
     }
   };
 
@@ -57,7 +101,7 @@ export default function MyTicketsPage() {
       {/* Compact Horizontal Match View Banner (~15% viewport height) */}
       <div className="no-print">
         <PageHeroBanner
-          eyebrow="Digital E-Tickets"
+          eyebrow={isSupabaseConfigured && user ? 'Protected Account Tickets' : 'Digital E-Tickets'}
           title="MY TICKETS"
           subtitle="View your saved cricket e-tickets, QR verification codes, PDF downloads, and print copies."
           action={
@@ -72,8 +116,44 @@ export default function MyTicketsPage() {
         />
       </div>
 
-      {passes.length === 0 ? (
-        <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-6xl px-4 pt-6 sm:px-6 lg:px-8">
+        {/* Safe LocalStorage -> Supabase Migration Banner when signed in */}
+        {isSupabaseConfigured && user && localMigrationCount > 0 && (
+          <div className="no-print mb-5 flex flex-col justify-between gap-3 rounded-2xl border border-[#35D07F]/40 bg-[#172B25] p-4 text-xs sm:flex-row sm:items-center">
+            <div className="flex items-start gap-2.5">
+              <Database className="mt-0.5 h-4 w-4 shrink-0 text-[#35D07F]" />
+              <p className="text-slate-200">
+                Found <strong className="text-white">{localMigrationCount}</strong> locally saved
+                demo pass{localMigrationCount === 1 ? '' : 'es'} in this browser. Migrate them
+                safely to your Supabase account?
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={migrating}
+              onClick={handleMigrateLocal}
+              className="btn-book-feedback inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#35D07F] px-4 py-2 text-xs font-bold text-[#101820] disabled:opacity-60"
+            >
+              <UploadCloud className="h-3.5 w-3.5" />
+              {migrating ? 'Migrating...' : 'Migrate to Account'}
+            </button>
+          </div>
+        )}
+
+        {migrationNote && (
+          <div className="no-print mb-5 rounded-xl border border-[#35D07F]/40 bg-[#35D07F]/10 px-4 py-3 text-xs font-semibold text-[#35D07F]">
+            {migrationNote}
+          </div>
+        )}
+      </div>
+
+      {loadingTickets ? (
+        <div className="mx-auto max-w-6xl space-y-5 px-4 py-6 sm:px-6 lg:px-8">
+          <div className="skeleton-shimmer h-56 w-full rounded-3xl" />
+          <div className="skeleton-shimmer h-56 w-full rounded-3xl" />
+        </div>
+      ) : passes.length === 0 ? (
+        <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
           <div
             data-testid="empty-tickets-state"
             className="animate-fade-up rounded-3xl border border-[#213B33] bg-[#172B25] p-8 text-center sm:p-12"
@@ -109,7 +189,7 @@ export default function MyTicketsPage() {
           </div>
         </div>
       ) : (
-        <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-6xl px-4 pb-12 pt-2 sm:px-6 lg:px-8">
           {/* Prominent Demo Limitations Banner */}
           <div
             role="note"
@@ -121,10 +201,12 @@ export default function MyTicketsPage() {
                 Demonstration E-Tickets — Not Valid for Official Stadium Entry
               </p>
               <p className="mt-1 text-amber-100/90">
-                All passes listed below are TICKcric demonstration tickets stored locally in your
-                browser. Each QR code encodes only an opaque demo booking verification identifier
-                (never customer personal information) and is <strong>not accepted</strong> by
-                official PCB or stadium turnstiles.
+                {isSupabaseConfigured && user
+                  ? 'Bookings below are synced with your Supabase account (payment status: unpaid_demo). '
+                  : 'All passes listed below are TICKcric demonstration tickets stored locally in your browser. '}
+                Each QR code encodes only an opaque demo booking verification identifier (never
+                customer personal information) and is <strong>not accepted</strong> by official PCB
+                or stadium turnstiles.
               </p>
             </div>
           </div>

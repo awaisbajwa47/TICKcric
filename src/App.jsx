@@ -1,7 +1,9 @@
 import { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
+import { AuthProvider } from './context/AuthContext';
 import Layout from './components/layout/Layout';
 import ErrorBoundary from './components/common/ErrorBoundary';
+import ProtectedRoute from './components/auth/ProtectedRoute';
 import HomePage from './pages/HomePage';
 import MatchesPage from './pages/MatchesPage';
 import StadiumsPage from './pages/StadiumsPage';
@@ -11,6 +13,9 @@ import CheckoutPage from './pages/CheckoutPage';
 import BookingConfirmationPage from './pages/BookingConfirmationPage';
 import MyTicketsPage from './pages/MyTicketsPage';
 import HelpPage from './pages/HelpPage';
+import LoginPage from './pages/LoginPage';
+import RegisterPage from './pages/RegisterPage';
+import ProfilePage from './pages/ProfilePage';
 import NotFoundPage from './pages/NotFoundPage';
 
 function ScrollManager() {
@@ -44,7 +49,24 @@ function AppRoutes() {
           <Route path="checkout" element={<CheckoutPage />} />
           <Route path="booking-confirmation/:bookingRef" element={<BookingConfirmationPage />} />
           <Route path="stadiums" element={<StadiumsPage />} />
-          <Route path="my-tickets" element={<MyTicketsPage />} />
+          <Route
+            path="my-tickets"
+            element={
+              <ProtectedRoute allowLocalDemoFallback>
+                <MyTicketsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="profile"
+            element={
+              <ProtectedRoute>
+                <ProfilePage />
+              </ProtectedRoute>
+            }
+          />
+          <Route path="login" element={<LoginPage />} />
+          <Route path="register" element={<RegisterPage />} />
           <Route path="help" element={<HelpPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
@@ -56,8 +78,10 @@ function AppRoutes() {
 export default function App() {
   return (
     <BrowserRouter>
-      <ScrollManager />
-      <AppRoutes />
+      <AuthProvider>
+        <ScrollManager />
+        <AppRoutes />
+      </AuthProvider>
     </BrowserRouter>
   );
 }

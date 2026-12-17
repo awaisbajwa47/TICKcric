@@ -15,6 +15,7 @@ import {
 } from '../utils/seatingGenerator';
 import { loadDemoPasses, saveDemoPass } from '../utils/demoPasses';
 import { loadCheckoutDraft, saveCheckoutDraft } from '../utils/checkoutSession';
+import { fetchBookedSeatCodes } from '../services/bookingService';
 
 function normalizeName(name) {
   return name.replace(/\s*\([^)]*\)/g, '').trim().toLowerCase();
@@ -209,10 +210,30 @@ export default function MatchDetailPage() {
     }
   }, [enclosureScopeKey]);
 
+  const [serverBookedSeats, setServerBookedSeats] = useState([]);
+
+  useEffect(() => {
+    if (!match || !stadium || !seatingSegment) {
+      setServerBookedSeats([]);
+      return undefined;
+    }
+    let active = true;
+    fetchBookedSeatCodes({
+      matchId: match.id,
+      stadiumId: stadium.id,
+      segmentId: seatingSegment.id,
+      enclosureName: selectedEnclosure,
+    }).then((codes) => {
+      if (active) setServerBookedSeats(codes);
+    });
+    return () => {
+      active = false;
+    };
+  }, [match, stadium, seatingSegment, selectedEnclosure, passesVersion]);
+
   const userBookedSeats = useMemo(() => {
     if (!match || !stadium || !seatingSegment) return [];
-    const passes = loadDemoPasses();
-    return passes
+    const localCodes = loadDemoPasses()
       .filter(
         (p) =>
           p.matchId === match.id &&
@@ -221,7 +242,8 @@ export default function MatchDetailPage() {
           Array.isArray(p.seats)
       )
       .flatMap((p) => p.seats);
-  }, [match, stadium, seatingSegment, selectedEnclosure, passesVersion]);
+    return Array.from(new Set([...localCodes, ...serverBookedSeats]));
+  }, [match, stadium, seatingSegment, selectedEnclosure, passesVersion, serverBookedSeats]);
 
   const seating = useMemo(() => {
     if (!stadium || !seatingSegment || !match || !activeTier) {
