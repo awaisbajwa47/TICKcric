@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { Menu, X, Calendar, HelpCircle, Ticket, LogIn, User, LogOut } from 'lucide-react';
+import { Menu, X, Calendar, HelpCircle, Ticket, LogIn, User, LogOut, ShieldCheck } from 'lucide-react';
 import { loadDemoPasses } from '../../utils/demoPasses';
 import { useAuth } from '../../context/AuthContext';
 import { fetchUserBookings } from '../../services/bookingService';
@@ -58,6 +58,8 @@ export default function Navbar() {
     user?.email?.split('@')[0] ||
     'Profile';
 
+  const isAdmin = Boolean(user && profile?.role === 'admin');
+
   return (
     <header className="sticky top-0 z-50 border-b border-[#213B33] bg-[#101820]/95 backdrop-blur-md">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
@@ -110,6 +112,22 @@ export default function Navbar() {
               )}
             </NavLink>
           ))}
+          {isAdmin && (
+            <NavLink
+              to="/admin"
+              data-testid="navbar-admin-link"
+              className={({ isActive }) =>
+                `inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors ${
+                  isActive
+                    ? 'bg-[#F5B942]/15 text-[#F5B942]'
+                    : 'text-[#F5B942]/80 hover:bg-[#172B25] hover:text-[#F5B942]'
+                }`
+              }
+            >
+              <ShieldCheck className="h-3.5 w-3.5" />
+              <span>Admin</span>
+            </NavLink>
+          )}
         </nav>
 
         {/* Desktop Auth + Primary CTA */}
@@ -194,6 +212,16 @@ export default function Navbar() {
 
             {user ? (
               <>
+                {isAdmin && (
+                  <NavLink
+                    to="/admin"
+                    onClick={() => setMobileOpen(false)}
+                    className="flex items-center gap-2 rounded-lg px-3.5 py-2.5 text-sm font-semibold text-[#F5B942] hover:bg-[#172B25]/70"
+                  >
+                    <ShieldCheck className="h-4 w-4 text-[#F5B942]" />
+                    Admin Dashboard
+                  </NavLink>
+                )}
                 <NavLink
                   to="/profile"
                   onClick={() => setMobileOpen(false)}

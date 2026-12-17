@@ -17,8 +17,23 @@ Open **Supabase Dashboard → SQL Editor** and execute each file in order:
    - Creates all 8 tables (`profiles`, `stadiums`, `matches`, `enclosures`, `seats`, `bookings`, `booking_seats`, `payments`), foreign keys, auto-profile signup trigger, and the partial unique index `idx_booking_seats_unique_active_match_seat` preventing double bookings at the database level.
 2. [`supabase/migrations/002_rls_and_atomic_booking.sql`](./migrations/002_rls_and_atomic_booking.sql)
    - Enables Row Level Security on all 8 tables, blocks self role-escalation, exposes privacy-safe `get_match_booked_seat_ids()`, and creates `create_atomic_booking()` (locks seat rows `FOR UPDATE`, verifies availability on the server, calculates authoritative prices, and atomically writes `bookings`, `booking_seats`, and `payments`).
-3. [`supabase/seed.sql`](./seed.sql)
+3. [`supabase/migrations/003_harden_function_privileges.sql`](./migrations/003_harden_function_privileges.sql)
+   - Hardens `SECURITY DEFINER` RPC execution privileges so `anon` can only invoke `get_match_booked_seat_ids` and cannot execute booking or helper functions.
+4. [`supabase/migrations/004_admin_dashboard_and_audit_logs.sql`](./migrations/004_admin_dashboard_and_audit_logs.sql)
+   - Creates the immutable `public.admin_audit_logs` table (admin-only `SELECT` via RLS) and 5 role-protected (`public.is_admin()`), stadium-isolated admin RPCs (`admin_upsert_match`, `admin_update_enclosure_price`, `admin_set_seat_availability`, `admin_manage_booking`, `admin_get_stadium_stats`).
+5. [`supabase/seed.sql`](./seed.sql)
    - Idempotently seeds both stadiums, 8 demo matches, all GSL & NSK enclosures, and matching seat records.
+
+## 2b. Promoting an Admin Account (`/admin`)
+Users cannot self-promote to `admin` via the client app (blocked by RLS policy `profiles_update_own`). To grant an account access to `/admin`, run this in **Supabase Dashboard → SQL Editor**:
+
+```sql
+UPDATE public.profiles
+SET role = 'admin'
+WHERE email = 'your-admin@example.com';
+```
+
+Once promoted, sign in on TICKcric and open **`/admin`** (or click **Admin** in the navbar / **Open Admin Dashboard** in your Profile). All GSL and NSK operations are strictly stadium-scoped on both the UI and backend RPCs, and every mutation is written to `public.admin_audit_logs`.
 
 ## 3. Configure Authentication
 In **Authentication → Providers → Email**:

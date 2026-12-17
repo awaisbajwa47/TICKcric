@@ -131,15 +131,27 @@ export default function ProfilePage() {
           </h1>
         </div>
 
-        <button
-          type="button"
-          onClick={handleSignOut}
-          data-testid="profile-logout-btn"
-          className="inline-flex items-center gap-2 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-xs font-semibold text-rose-200 transition hover:bg-rose-500/20"
-        >
-          <LogOut className="h-4 w-4" />
-          Sign Out
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {profile?.role === 'admin' && (
+            <Link
+              to="/admin"
+              data-testid="profile-admin-btn"
+              className="inline-flex items-center gap-2 rounded-xl border border-[#F5B942]/45 bg-[#F5B942]/15 px-4 py-2.5 text-xs font-bold text-[#F5B942] transition hover:bg-[#F5B942]/25"
+            >
+              <ShieldCheck className="h-4 w-4" />
+              Open Admin Dashboard
+            </Link>
+          )}
+          <button
+            type="button"
+            onClick={handleSignOut}
+            data-testid="profile-logout-btn"
+            className="inline-flex items-center gap-2 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-xs font-semibold text-rose-200 transition hover:bg-rose-500/20"
+          >
+            <LogOut className="h-4 w-4" />
+            Sign Out
+          </button>
+        </div>
       </div>
 
       <div className="mt-8 grid gap-6 lg:grid-cols-12">
