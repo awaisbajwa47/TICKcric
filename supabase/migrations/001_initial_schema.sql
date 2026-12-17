@@ -23,6 +23,7 @@ CREATE EXTENSION IF NOT EXISTS pgcrypto;
 CREATE OR REPLACE FUNCTION public.set_updated_at()
 RETURNS trigger
 LANGUAGE plpgsql
+SET search_path = public
 AS $$
 BEGIN
   NEW.updated_at = now();
@@ -210,6 +211,7 @@ CREATE TABLE IF NOT EXISTS public.bookings (
 CREATE INDEX IF NOT EXISTS idx_bookings_user_id ON public.bookings(user_id);
 CREATE INDEX IF NOT EXISTS idx_bookings_match_id ON public.bookings(match_id);
 CREATE INDEX IF NOT EXISTS idx_bookings_stadium_id ON public.bookings(stadium_id);
+CREATE INDEX IF NOT EXISTS idx_bookings_enclosure_id ON public.bookings(enclosure_id);
 
 DROP TRIGGER IF EXISTS trg_bookings_updated_at ON public.bookings;
 CREATE TRIGGER trg_bookings_updated_at
@@ -236,6 +238,7 @@ CREATE TABLE IF NOT EXISTS public.booking_seats (
 
 CREATE INDEX IF NOT EXISTS idx_booking_seats_booking_id ON public.booking_seats(booking_id);
 CREATE INDEX IF NOT EXISTS idx_booking_seats_match_id ON public.booking_seats(match_id);
+CREATE INDEX IF NOT EXISTS idx_booking_seats_seat_id ON public.booking_seats(seat_id);
 
 -- Database-level double-booking prevention lock
 CREATE UNIQUE INDEX IF NOT EXISTS idx_booking_seats_unique_active_match_seat

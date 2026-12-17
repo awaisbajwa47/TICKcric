@@ -1,10 +1,15 @@
 -- ============================================================================
--- TICKcric Migration 002: Row Level Security (RLS), Server Seat Checks,
--- Atomic Booking RPC, and Safe LocalStorage Migration RPC
+-- TICKcric Migration 002: Hardened Row Level Security (RLS), Server Seat Checks,
+-- Atomic Booking RPC, and Demo Self-Cancel RPC
+-- Follows Supabase Postgres Best Practices:
+--   - (select auth.uid()) initPlan caching in every RLS policy
+--   - Explicit TO anon / TO authenticated target roles
+--   - REVOKE EXECUTE FROM PUBLIC on all SECURITY DEFINER functions
+--   - Immutable search_path on every function
 -- ============================================================================
 
 -- ----------------------------------------------------------------------------
--- Admin Helper Function (used in RLS policies; never trusts client claims)
+-- Admin Helper Function (used in RLS policies; never trusts user_metadata)
 -- ----------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.is_admin()
 RETURNS boolean
@@ -16,10 +21,13 @@ AS $$
   SELECT EXISTS (
     SELECT 1
     FROM public.profiles
-    WHERE id = auth.uid()
+    WHERE id = (SELECT auth.uid())
       AND role = 'admin'
   );
 $$;
+
+REVOKE ALL ON FUNCTION public.is_admin() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.is_admin() TO authenticated;
 
 -- Prevent regular users from elevating their own role column on profile updates
 CREATE OR REPLACE FUNCTION public.prevent_profile_role_escalation()
@@ -35,6 +43,8 @@ BEGIN
   RETURN NEW;
 END;
 $$;
+
+REVOKE ALL ON FUNCTION public.prevent_profile_role_escalation() FROM PUBLIC;
 
 DROP TRIGGER IF EXISTS trg_profiles_prevent_role_escalation ON public.profiles;
 CREATE TRIGGER trg_profiles_prevent_role_escalation
@@ -60,110 +70,132 @@ ALTER TABLE public.payments ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "Users can view own profile" ON public.profiles;
 CREATE POLICY "Users can view own profile"
   ON public.profiles FOR SELECT
-  USING (auth.uid() = id OR public.is_admin());
+  TO authenticated
+  USING ((SELECT auth.uid()) = id OR public.is_admin());
 
 DROP POLICY IF EXISTS "Users can update own profile" ON public.profiles;
 CREATE POLICY "Users can update own profile"
   ON public.profiles FOR UPDATE
-  USING (auth.uid() = id OR public.is_admin())
-  WITH CHECK (auth.uid() = id OR public.is_admin());
+  TO authenticated
+  USING ((SELECT auth.uid()) = id OR public.is_admin())
+  WITH CHECK ((SELECT auth.uid()) = id OR public.is_admin());
 
 -- ----------------------------------------------------------------------------
--- 2–5. PUBLIC CATALOG TABLES (Read-only for everyone; write restricted to admin)
+-- 2–5. PUBLIC CATALOG TABLES (Read-only for anon/authenticated; admin write only)
+--      Separate INSERT/UPDATE/DELETE policies so SELECT never has multiple permissive policies.
 -- ----------------------------------------------------------------------------
 DROP POLICY IF EXISTS "Public read stadiums" ON public.stadiums;
 CREATE POLICY "Public read stadiums"
   ON public.stadiums FOR SELECT
+  TO anon, authenticated
   USING (true);
 
 DROP POLICY IF EXISTS "Admin manage stadiums" ON public.stadiums;
-CREATE POLICY "Admin manage stadiums"
-  ON public.stadiums FOR ALL
-  USING (public.is_admin())
-  WITH CHECK (public.is_admin());
+DROP POLICY IF EXISTS "Admin insert stadiums" ON public.stadiums;
+DROP POLICY IF EXISTS "Admin update stadiums" ON public.stadiums;
+DROP POLICY IF EXISTS "Admin delete stadiums" ON public.stadiums;
+CREATE POLICY "Admin insert stadiums" ON public.stadiums FOR INSERT TO authenticated WITH CHECK (public.is_admin());
+CREATE POLICY "Admin update stadiums" ON public.stadiums FOR UPDATE TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
+CREATE POLICY "Admin delete stadiums" ON public.stadiums FOR DELETE TO authenticated USING (public.is_admin());
 
 DROP POLICY IF EXISTS "Public read matches" ON public.matches;
 CREATE POLICY "Public read matches"
   ON public.matches FOR SELECT
+  TO anon, authenticated
   USING (true);
 
 DROP POLICY IF EXISTS "Admin manage matches" ON public.matches;
-CREATE POLICY "Admin manage matches"
-  ON public.matches FOR ALL
-  USING (public.is_admin())
-  WITH CHECK (public.is_admin());
+DROP POLICY IF EXISTS "Admin insert matches" ON public.matches;
+DROP POLICY IF EXISTS "Admin update matches" ON public.matches;
+DROP POLICY IF EXISTS "Admin delete matches" ON public.matches;
+CREATE POLICY "Admin insert matches" ON public.matches FOR INSERT TO authenticated WITH CHECK (public.is_admin());
+CREATE POLICY "Admin update matches" ON public.matches FOR UPDATE TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
+CREATE POLICY "Admin delete matches" ON public.matches FOR DELETE TO authenticated USING (public.is_admin());
 
 DROP POLICY IF EXISTS "Public read enclosures" ON public.enclosures;
 CREATE POLICY "Public read enclosures"
   ON public.enclosures FOR SELECT
+  TO anon, authenticated
   USING (true);
 
 DROP POLICY IF EXISTS "Admin manage enclosures" ON public.enclosures;
-CREATE POLICY "Admin manage enclosures"
-  ON public.enclosures FOR ALL
-  USING (public.is_admin())
-  WITH CHECK (public.is_admin());
+DROP POLICY IF EXISTS "Admin insert enclosures" ON public.enclosures;
+DROP POLICY IF EXISTS "Admin update enclosures" ON public.enclosures;
+DROP POLICY IF EXISTS "Admin delete enclosures" ON public.enclosures;
+CREATE POLICY "Admin insert enclosures" ON public.enclosures FOR INSERT TO authenticated WITH CHECK (public.is_admin());
+CREATE POLICY "Admin update enclosures" ON public.enclosures FOR UPDATE TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
+CREATE POLICY "Admin delete enclosures" ON public.enclosures FOR DELETE TO authenticated USING (public.is_admin());
 
 DROP POLICY IF EXISTS "Public read seats" ON public.seats;
 CREATE POLICY "Public read seats"
   ON public.seats FOR SELECT
+  TO anon, authenticated
   USING (true);
 
 DROP POLICY IF EXISTS "Admin manage seats" ON public.seats;
-CREATE POLICY "Admin manage seats"
-  ON public.seats FOR ALL
-  USING (public.is_admin())
-  WITH CHECK (public.is_admin());
+DROP POLICY IF EXISTS "Admin insert seats" ON public.seats;
+DROP POLICY IF EXISTS "Admin update seats" ON public.seats;
+DROP POLICY IF EXISTS "Admin delete seats" ON public.seats;
+CREATE POLICY "Admin insert seats" ON public.seats FOR INSERT TO authenticated WITH CHECK (public.is_admin());
+CREATE POLICY "Admin update seats" ON public.seats FOR UPDATE TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
+CREATE POLICY "Admin delete seats" ON public.seats FOR DELETE TO authenticated USING (public.is_admin());
 
 -- ----------------------------------------------------------------------------
 -- 6. BOOKINGS POLICIES (Strictly scoped to owning user or admin)
---    Direct client INSERT/DELETE is disallowed; bookings must go through
---    public.create_atomic_booking() to guarantee seat locking & server pricing.
 -- ----------------------------------------------------------------------------
 DROP POLICY IF EXISTS "Users read own bookings" ON public.bookings;
 CREATE POLICY "Users read own bookings"
   ON public.bookings FOR SELECT
-  USING (auth.uid() = user_id OR public.is_admin());
+  TO authenticated
+  USING ((SELECT auth.uid()) = user_id OR public.is_admin());
 
 DROP POLICY IF EXISTS "Admin manage bookings" ON public.bookings;
-CREATE POLICY "Admin manage bookings"
-  ON public.bookings FOR ALL
-  USING (public.is_admin())
-  WITH CHECK (public.is_admin());
+DROP POLICY IF EXISTS "Admin insert bookings" ON public.bookings;
+DROP POLICY IF EXISTS "Admin update bookings" ON public.bookings;
+DROP POLICY IF EXISTS "Admin delete bookings" ON public.bookings;
+CREATE POLICY "Admin insert bookings" ON public.bookings FOR INSERT TO authenticated WITH CHECK (public.is_admin());
+CREATE POLICY "Admin update bookings" ON public.bookings FOR UPDATE TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
+CREATE POLICY "Admin delete bookings" ON public.bookings FOR DELETE TO authenticated USING (public.is_admin());
 
 -- ----------------------------------------------------------------------------
--- 7. BOOKING_SEATS POLICIES (Users read only their own; admin manages all)
+-- 7. BOOKING_SEATS POLICIES (Users read only their own; admin manages writes)
 -- ----------------------------------------------------------------------------
 DROP POLICY IF EXISTS "Users read own booking seats" ON public.booking_seats;
 CREATE POLICY "Users read own booking seats"
   ON public.booking_seats FOR SELECT
+  TO authenticated
   USING (
     EXISTS (
       SELECT 1 FROM public.bookings b
       WHERE b.id = booking_seats.booking_id
-        AND (b.user_id = auth.uid() OR public.is_admin())
+        AND (b.user_id = (SELECT auth.uid()) OR public.is_admin())
     )
   );
 
 DROP POLICY IF EXISTS "Admin manage booking seats" ON public.booking_seats;
-CREATE POLICY "Admin manage booking seats"
-  ON public.booking_seats FOR ALL
-  USING (public.is_admin())
-  WITH CHECK (public.is_admin());
+DROP POLICY IF EXISTS "Admin insert booking seats" ON public.booking_seats;
+DROP POLICY IF EXISTS "Admin update booking seats" ON public.booking_seats;
+DROP POLICY IF EXISTS "Admin delete booking seats" ON public.booking_seats;
+CREATE POLICY "Admin insert booking seats" ON public.booking_seats FOR INSERT TO authenticated WITH CHECK (public.is_admin());
+CREATE POLICY "Admin update booking seats" ON public.booking_seats FOR UPDATE TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
+CREATE POLICY "Admin delete booking seats" ON public.booking_seats FOR DELETE TO authenticated USING (public.is_admin());
 
 -- ----------------------------------------------------------------------------
--- 8. PAYMENTS POLICIES (Users read only their own payment status; admin manages)
+-- 8. PAYMENTS POLICIES (Users read only their own payment status; admin writes)
 -- ----------------------------------------------------------------------------
 DROP POLICY IF EXISTS "Users read own payments" ON public.payments;
 CREATE POLICY "Users read own payments"
   ON public.payments FOR SELECT
-  USING (auth.uid() = user_id OR public.is_admin());
+  TO authenticated
+  USING ((SELECT auth.uid()) = user_id OR public.is_admin());
 
 DROP POLICY IF EXISTS "Admin manage payments" ON public.payments;
-CREATE POLICY "Admin manage payments"
-  ON public.payments FOR ALL
-  USING (public.is_admin())
-  WITH CHECK (public.is_admin());
+DROP POLICY IF EXISTS "Admin insert payments" ON public.payments;
+DROP POLICY IF EXISTS "Admin update payments" ON public.payments;
+DROP POLICY IF EXISTS "Admin delete payments" ON public.payments;
+CREATE POLICY "Admin insert payments" ON public.payments FOR INSERT TO authenticated WITH CHECK (public.is_admin());
+CREATE POLICY "Admin update payments" ON public.payments FOR UPDATE TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
+CREATE POLICY "Admin delete payments" ON public.payments FOR DELETE TO authenticated USING (public.is_admin());
 
 -- ============================================================================
 -- RPC 1: Public Privacy-Safe Server Seat Availability Check
@@ -190,16 +222,11 @@ AS $$
     AND (p_enclosure_id IS NULL OR s.enclosure_id = p_enclosure_id);
 $$;
 
+REVOKE ALL ON FUNCTION public.get_match_booked_seat_ids(text, text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.get_match_booked_seat_ids(text, text) TO anon, authenticated;
 
 -- ============================================================================
 -- RPC 2: Atomic Seat Booking Operation
--- Guarantees:
---   1. Authenticated user only (auth.uid() required)
---   2. Server-side seat existence & enclosure ownership check
---   3. Row-level locking (FOR UPDATE) + unique active index prevent double booking
---   4. Server-calculated pricing (subtotal + 5% service charge = total)
---   5. Atomic insert into bookings + booking_seats + payments (status stored separately)
 -- ============================================================================
 CREATE OR REPLACE FUNCTION public.create_atomic_booking(
   p_match_id text,
@@ -218,7 +245,7 @@ SECURITY DEFINER
 SET search_path = public
 AS $$
 DECLARE
-  v_user_id uuid := auth.uid();
+  v_user_id uuid := (SELECT auth.uid());
   v_match record;
   v_enclosure record;
   v_seat_count integer;
@@ -239,7 +266,6 @@ BEGIN
     RAISE EXCEPTION 'AUTH_REQUIRED: You must be signed in to complete a booking.';
   END IF;
 
-  -- Deduplicate and validate seat count (1..6)
   SELECT ARRAY(SELECT DISTINCT unnest(p_seat_ids) ORDER BY 1) INTO p_seat_ids;
   v_seat_count := COALESCE(array_length(p_seat_ids, 1), 0);
 
@@ -247,7 +273,6 @@ BEGIN
     RAISE EXCEPTION 'INVALID_SEAT_COUNT: You must select between 1 and 6 seats.';
   END IF;
 
-  -- Validate match & stadium match
   SELECT * INTO v_match
   FROM public.matches
   WHERE id = p_match_id AND stadium_id = p_stadium_id;
@@ -256,7 +281,6 @@ BEGIN
     RAISE EXCEPTION 'INVALID_MATCH: Match not found for the selected stadium.';
   END IF;
 
-  -- Validate enclosure belongs to the match stadium
   SELECT * INTO v_enclosure
   FROM public.enclosures
   WHERE id = p_enclosure_id AND stadium_id = p_stadium_id;
@@ -265,7 +289,6 @@ BEGIN
     RAISE EXCEPTION 'INVALID_ENCLOSURE: Enclosure not found for this stadium.';
   END IF;
 
-  -- Ensure profile row exists for authenticated user
   INSERT INTO public.profiles (id, full_name, email, phone)
   VALUES (v_user_id, TRIM(p_customer_name), TRIM(p_customer_email), TRIM(p_customer_phone))
   ON CONFLICT (id) DO NOTHING;
@@ -299,7 +322,6 @@ BEGIN
       array_to_string(v_conflict_codes, ', ');
   END IF;
 
-  -- Authoritative server-side pricing calculation
   v_subtotal := v_enclosure.unit_price_pkr * v_seat_count;
   v_service_charge := ROUND(v_subtotal * 0.05)::integer;
   v_total := v_subtotal + v_service_charge;
@@ -315,7 +337,6 @@ BEGIN
   v_booking_status := CASE WHEN p_is_demo THEN 'demo_confirmed' ELSE 'pending' END;
   v_payment_status := CASE WHEN p_is_demo THEN 'unpaid_demo' ELSE 'pending' END;
 
-  -- 1) Insert booking
   INSERT INTO public.bookings (
     booking_reference,
     verification_id,
@@ -356,7 +377,6 @@ BEGIN
   )
   RETURNING id INTO v_booking_id;
 
-  -- 2) Insert booking_seats atomically
   INSERT INTO public.booking_seats (
     booking_id,
     match_id,
@@ -378,7 +398,6 @@ BEGIN
   WHERE s.id = ANY(p_seat_ids)
   ORDER BY s.row_label, s.seat_number;
 
-  -- 3) Insert separate payment status record
   INSERT INTO public.payments (
     booking_id,
     user_id,
@@ -413,6 +432,7 @@ BEGIN
 END;
 $$;
 
+REVOKE ALL ON FUNCTION public.create_atomic_booking(text, text, text, text[], text, text, text, boolean, text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.create_atomic_booking(text, text, text, text[], text, text, text, boolean, text) TO authenticated;
 
 -- ============================================================================
@@ -425,7 +445,7 @@ SECURITY DEFINER
 SET search_path = public
 AS $$
 DECLARE
-  v_user_id uuid := auth.uid();
+  v_user_id uuid := (SELECT auth.uid());
   v_updated integer;
 BEGIN
   IF v_user_id IS NULL THEN
@@ -456,4 +476,5 @@ BEGIN
 END;
 $$;
 
+REVOKE ALL ON FUNCTION public.cancel_own_demo_booking(uuid) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.cancel_own_demo_booking(uuid) TO authenticated;
