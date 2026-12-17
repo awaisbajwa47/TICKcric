@@ -7,6 +7,7 @@ dist-ssr/
 # Environment files
 .env
 .env.*
+!.env.example
 
 # Editor & OS files
 .vscode/*
