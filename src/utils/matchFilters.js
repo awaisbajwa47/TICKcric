@@ -1,3 +1,5 @@
+import { STADIUMS } from '../data/stadiums';
+
 export const MATCH_CATEGORIES = [
   { id: 'All', label: 'All Categories' },
   { id: 'PSL', label: 'PSL' },
@@ -10,12 +12,13 @@ export const MATCH_CATEGORIES = [
 
 export const FEATURED_FILTER_PILLS = ['All', 'PSL', 'International', 'T20I', 'ODI', 'Test', 'Domestic'];
 
+// Dynamically derived from the central STADIUMS registry (no hardcoded stadium list)
 export const VENUE_OPTIONS = [
   { id: 'all', label: 'All Cities / Stadiums' },
-  { id: 'gaddafi-stadium-lahore', label: 'Lahore — Gaddafi Stadium' },
-  { id: 'national-stadium-karachi', label: 'Karachi — National Stadium' },
-  { id: 'multan-cricket-stadium', label: 'Multan — Multan Cricket Stadium' },
-  { id: 'rawalpindi-cricket-stadium', label: 'Rawalpindi — Pindi Cricket Stadium' },
+  ...STADIUMS.map((st) => ({
+    id: st.id,
+    label: `${st.city} — ${st.name}`,
+  })),
 ];
 
 export const DATE_FILTER_OPTIONS = [

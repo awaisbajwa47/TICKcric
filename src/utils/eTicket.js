@@ -1,6 +1,7 @@
 import QRCode from 'qrcode';
 import { jsPDF } from 'jspdf';
 import { getMatchById } from '../data/matches';
+import { STADIUMS, getStadiumById } from '../data/stadiums';
 
 /**
  * Deterministic 32-bit FNV-1a hash (hex) for generating a stable, opaque
@@ -16,75 +17,36 @@ function hashToHex(input) {
 }
 
 /**
- * Resolves official venue display naming and stadium-specific styling.
- * Ensures GSL always renders as "Gaddafi Stadium Lahore" and
- * NSK always renders as "National Stadium Karachi".
+ * Resolves official venue display naming and stadium-specific styling dynamically
+ * from the central STADIUMS registry (zero hardcoded 2-stadium branches).
  */
 export function getTicketStadiumInfo(pass) {
-  const id = pass?.stadiumId || '';
   const combined = `${pass?.stadiumName || ''} ${pass?.city || ''}`.toLowerCase();
-
-  if (id === 'national-stadium-karachi' || combined.includes('karachi') || combined.includes('national')) {
-    return {
-      stadiumId: 'national-stadium-karachi',
-      stadiumDisplayName: 'National Stadium Karachi',
-      officialSubtitle: 'National Bank Cricket Arena',
-      venueCode: 'NSK',
-      city: 'Karachi',
-      accentHex: '#1D63D8',
-      accentBgClass: 'from-blue-600/25 via-slate-900 to-slate-950',
-      accentBorderClass: 'border-blue-500/35',
-      accentTextClass: 'text-blue-300',
-      isRebuildVenue: true,
-      rebuildNote:
-        'Pre-demolition schematic demo ticket — NSK Phase 2 redevelopment targets 50,000 seats by March 2027.',
-    };
-  }
-
-  if (id === 'multan-cricket-stadium' || combined.includes('multan')) {
-    return {
-      stadiumId: 'multan-cricket-stadium',
-      stadiumDisplayName: 'Multan Cricket Stadium',
-      officialSubtitle: 'Gulshan-e-Yousaf, Multan',
-      venueCode: 'MCS',
-      city: 'Multan',
-      accentHex: '#2F6F62',
-      accentBgClass: 'from-teal-600/25 via-slate-900 to-slate-950',
-      accentBorderClass: 'border-teal-500/35',
-      accentTextClass: 'text-teal-300',
-      isRebuildVenue: false,
-      rebuildNote: null,
-    };
-  }
-
-  if (id === 'rawalpindi-cricket-stadium' || combined.includes('rawalpindi') || combined.includes('pindi')) {
-    return {
-      stadiumId: 'rawalpindi-cricket-stadium',
-      stadiumDisplayName: 'Rawalpindi Cricket Stadium',
-      officialSubtitle: 'Pindi Cricket Stadium · Stadium Road',
-      venueCode: 'RCS',
-      city: 'Rawalpindi',
-      accentHex: '#0E5A36',
-      accentBgClass: 'from-emerald-700/25 via-slate-900 to-slate-950',
-      accentBorderClass: 'border-emerald-500/35',
-      accentTextClass: 'text-emerald-300',
-      isRebuildVenue: false,
-      rebuildNote: null,
-    };
-  }
+  const matched =
+    (pass?.stadiumId && getStadiumById(pass.stadiumId)) ||
+    STADIUMS.find(
+      (st) =>
+        combined.includes(st.city.toLowerCase()) ||
+        combined.includes(st.name.toLowerCase()) ||
+        combined.includes(st.officialName.toLowerCase())
+    ) ||
+    STADIUMS[0];
 
   return {
-    stadiumId: 'gaddafi-stadium-lahore',
-    stadiumDisplayName: 'Gaddafi Stadium Lahore',
-    officialSubtitle: 'Home of Pakistan Cricket',
-    venueCode: 'GSL',
-    city: 'Lahore',
-    accentHex: '#15994E',
-    accentBgClass: 'from-emerald-600/25 via-slate-900 to-slate-950',
-    accentBorderClass: 'border-emerald-500/35',
-    accentTextClass: 'text-emerald-300',
-    isRebuildVenue: false,
-    rebuildNote: null,
+    stadiumId: matched.id,
+    stadiumDisplayName: matched.officialName.includes(matched.city)
+      ? matched.officialName
+      : matched.name,
+    officialSubtitle: matched.venueSubtitle || matched.officialName,
+    venueCode: matched.code || 'VEN',
+    city: matched.city,
+    accentHex: matched.accentHex || '#15994E',
+    accentRgb: matched.accentRgb || [21, 153, 78],
+    accentBgClass: matched.accentBgClass || 'from-emerald-600/25 via-slate-900 to-slate-950',
+    accentBorderClass: matched.accentBorderClass || 'border-emerald-500/35',
+    accentTextClass: matched.accentTextClass || 'text-emerald-300',
+    isRebuildVenue: matched.statusTone === 'amber',
+    rebuildNote: matched.rebuildTicketNote || null,
   };
 }
 
@@ -202,6 +164,7 @@ export function normalizeTicket(pass) {
     venueCode: venue.venueCode,
     city: venue.city,
     accentHex: venue.accentHex,
+    accentRgb: venue.accentRgb,
     accentBgClass: venue.accentBgClass,
     accentBorderClass: venue.accentBorderClass,
     accentTextClass: venue.accentTextClass,
@@ -261,15 +224,8 @@ export async function downloadTicketPdf(pass) {
   const cardW = pageW - marginX * 2;
   const topY = 16;
 
-  // Stadium RGB accent
-  const accentRgb =
-    ticket.venueCode === 'NSK'
-      ? [29, 99, 216]
-      : ticket.venueCode === 'MCS'
-        ? [47, 111, 98]
-        : ticket.venueCode === 'RCS'
-          ? [14, 90, 54]
-          : [21, 153, 78];
+  // Stadium RGB accent (config-driven from STADIUMS)
+  const accentRgb = ticket.accentRgb || [21, 153, 78];
 
   // Outer card background (clean light paper-friendly ticket with dark header)
   doc.setFillColor(248, 250, 252);

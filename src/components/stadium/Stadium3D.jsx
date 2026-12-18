@@ -83,12 +83,10 @@ const canopyProfile = [
   new THREE.Vector2(lowerProfile.rEnd - 1.5, STAND_TOP + 4.6),
 ];
 
-function isPavilionBuildingSegment(seg, stadiumId) {
+function isPavilionBuildingSegment(seg, modelConfig) {
   if (!seg) return false;
   if (seg.id === 'main-pavilion' || seg.id === 'far-end-pavilion') return true;
-  if (stadiumId === 'multan-cricket-stadium' && seg.id === 'waqar-younis') return true;
-  if (stadiumId === 'rawalpindi-cricket-stadium' && seg.id === 'shell-end-pavilion') return true;
-  return false;
+  return Boolean(modelConfig?.pavilionSegments?.[seg.id]);
 }
 
 // Shared geometries for sculpted rounded stadium bucket chairs
@@ -102,18 +100,15 @@ const CHAIR_ARM_GEO = new THREE.BoxGeometry(0.08, 0.28, 0.48);
  * Computes 3D world positions & rotations for every individual seat inside `seg`,
  * leaving clear separation between adjacent seats, stepped rows, and concrete aisles.
  */
-function computeStandSeatPlacements(seg, seating, stadiumId) {
+function computeStandSeatPlacements(seg, seating, stadiumId, modelConfig) {
   if (!seg || !seating?.sections?.length) return [];
 
   const placements = [];
   const isMainPavilion = seg.id === 'main-pavilion';
   const isFarEndPavilion = seg.id === 'far-end-pavilion';
-  const isBowlPavilion =
-    isMainPavilion ||
-    (stadiumId === 'multan-cricket-stadium' && seg.id === 'waqar-younis') ||
-    (stadiumId === 'rawalpindi-cricket-stadium' && seg.id === 'shell-end-pavilion');
-  const isKarachi = stadiumId === 'national-stadium-karachi';
-  const isPindi = stadiumId === 'rawalpindi-cricket-stadium';
+  const isBowlPavilion = isMainPavilion || Boolean(modelConfig?.pavilionSegments?.[seg.id]);
+  const pavStyle = modelConfig?.pavilionSegments?.[seg.id] || modelConfig?.pavilionStyle || 'gaddafi';
+  const isKarachi = pavStyle === 'karachi';
 
   if (isBowlPavilion || isFarEndPavilion) {
     const pavWidth = isFarEndPavilion
@@ -122,7 +117,7 @@ function computeStandSeatPlacements(seg, seating, stadiumId) {
         : 44
       : isKarachi
         ? 34
-        : isPindi && isMainPavilion
+        : pavStyle === 'rawalpindi'
           ? 42
           : 28;
     const frontR = isFarEndPavilion ? STAND_BACK + 1.4 : LOWER.rStart + 4.3;
@@ -259,8 +254,8 @@ function computeStandSeatPlacements(seg, seating, stadiumId) {
  * Concrete stepped stairway aisle with a metallic handrail running down the
  * center of the focused stand (matching the stadium seat reference photos).
  */
-function StandStairwayAisle({ seg, stadiumId }) {
-  if (!seg || isPavilionBuildingSegment(seg, stadiumId)) return null;
+function StandStairwayAisle({ seg, modelConfig }) {
+  if (!seg || isPavilionBuildingSegment(seg, modelConfig)) return null;
 
   const steps = useMemo(() => {
     const list = [];
@@ -504,7 +499,7 @@ function Chair3D({ placement, isSelected, isHovered, atLimit, onToggleSeat, onHo
 
 function StandSeats3D({
   seg,
-  stadiumId,
+  modelConfig,
   placements,
   selectedSeatUids,
   hoveredSeatUid,
@@ -514,7 +509,7 @@ function StandSeats3D({
 }) {
   return (
     <group name="stand-seats-3d">
-      <StandStairwayAisle seg={seg} stadiumId={stadiumId} />
+      <StandStairwayAisle seg={seg} modelConfig={modelConfig} />
       {placements.map((placement) => (
         <Chair3D
           key={placement.seat.uid}
@@ -564,9 +559,9 @@ function Stand({
   onSelect,
   onHover,
 }) {
-  const isMultan = modelConfig?.colorScheme === 'multanCanopy';
-  const isPindi = modelConfig?.colorScheme === 'pindiGreenWhite';
   const hasCanopy = Boolean(modelConfig?.hasCurvedCanopy);
+  const isCategoryColor = modelConfig?.colorScheme === 'categoryColor';
+  const brickColor = modelConfig?.brickColor || null;
 
   const lowerGeo = useMemo(() => latheFor(lowerProfile.pts, seg.start, seg.end), [seg]);
   const upperGeo = useMemo(() => latheFor(upperProfile.pts, seg.start, seg.end), [seg]);
@@ -591,24 +586,20 @@ function Stand({
     ? '#1E293B'
     : isGallery
       ? '#CBD5E1'
-      : isMultan
-        ? modelConfig?.lowerSeatColor || '#F8FAFC'
-        : isPindi
-          ? modelConfig?.lowerSeatColor || '#0E5A36'
-          : isTwoTone
-            ? SEAT_GREEN
-            : seg.seatColor || SEAT_GREEN;
+      : isCategoryColor
+        ? seg.seatColor || SEAT_GREEN
+        : isTwoTone
+          ? SEAT_GREEN
+          : seg.seatColor || SEAT_GREEN;
   const upperColor = showingIndividualSeats
     ? '#334155'
     : isGallery
       ? '#E2E8F0'
-      : isMultan
-        ? modelConfig?.upperSeatColor || '#D99B26'
-        : isPindi
-          ? modelConfig?.upperSeatColor || '#147A4B'
-          : isTwoTone
-            ? SEAT_WHITE
-            : seg.seatColor || SEAT_WHITE;
+      : isCategoryColor
+        ? seg.seatColor || SEAT_WHITE
+        : isTwoTone
+          ? SEAT_WHITE
+          : seg.seatColor || SEAT_WHITE;
 
   const highlightMode = showingIndividualSeats
     ? null
@@ -622,9 +613,7 @@ function Stand({
       ? '#FACC15'
       : isSelected
         ? '#10B981'
-        : isMultan
-          ? modelConfig?.brickColor || '#9A523B'
-          : '#E2E8F0';
+        : brickColor || '#E2E8F0';
 
   const touchGesture = useTouchLongPress(
     () => onHover(seg.id),
@@ -780,7 +769,7 @@ function MainPavilion({
             color={
               isMultan
                 ? idx >= 1
-                  ? '#15803D'
+                  ? '#94A3B8'
                   : '#1E293B'
                 : isPindiMain
                   ? idx === 1
@@ -1198,42 +1187,16 @@ function Scene({
           ? !isSelected && !isHovered
           : !isSelected && !isHovered && !matchesTier;
 
-        if (seg.id === 'main-pavilion') {
+        const customPavStyle =
+          modelConfig?.pavilionSegments?.[seg.id] ||
+          (seg.id === 'main-pavilion' ? pavilionStyle : null);
+
+        if (customPavStyle) {
           return (
             <MainPavilion
               key={seg.id}
               seg={seg}
-              style={pavilionStyle}
-              dimmed={dimmed}
-              isSelected={isSelected}
-              isHovered={isHovered}
-              showingIndividualSeats={showingIndividualSeats}
-              onSelect={onSelect}
-              onHover={setHoverId}
-            />
-          );
-        }
-        if (pavilionStyle === 'multan' && seg.id === 'waqar-younis') {
-          return (
-            <MainPavilion
-              key={seg.id}
-              seg={seg}
-              style="multan-north"
-              dimmed={dimmed}
-              isSelected={isSelected}
-              isHovered={isHovered}
-              showingIndividualSeats={showingIndividualSeats}
-              onSelect={onSelect}
-              onHover={setHoverId}
-            />
-          );
-        }
-        if (pavilionStyle === 'rawalpindi' && seg.id === 'shell-end-pavilion') {
-          return (
-            <MainPavilion
-              key={seg.id}
-              seg={seg}
-              style="rawalpindi-shell"
+              style={customPavStyle}
               dimmed={dimmed}
               isSelected={isSelected}
               isHovered={isHovered}
@@ -1262,7 +1225,7 @@ function Scene({
       {showStandSeats && selectedSeg && seatPlacements.length > 0 && (
         <StandSeats3D
           seg={selectedSeg}
-          stadiumId={stadiumId}
+          modelConfig={modelConfig}
           placements={seatPlacements}
           selectedSeatUids={selectedSeatUids}
           hoveredSeatUid={hoveredSeatUid}
@@ -1335,19 +1298,18 @@ export default function Stadium3D({
   const farEndSeg = useMemo(() => {
     const fb = stadium.modelConfig?.farEndBuilding;
     if (!fb) return null;
-    const isKarachi = stadium.id === 'national-stadium-karachi';
     return {
       id: 'far-end-pavilion',
-      name: isKarachi ? 'Opposite Pavilion' : 'Far End Pavilion',
+      name: stadium.modelConfig?.farEndName || 'Far End Pavilion',
       tier: 'pavilion',
       mid: fb.angle,
       start: fb.angle - 14,
       end: fb.angle + 14,
       sweep: 28,
       gate: null,
-      note: isKarachi
-        ? 'Opposite pavilion building at the Scoreboard / Media End.'
-        : 'Far End Pavilion (Far End Box/Seat) between Entrance A and Entrance B.',
+      note:
+        stadium.modelConfig?.farEndNote ||
+        'Far End Pavilion (Far End Box/Seat) between Entrance A and Entrance B.',
     };
   }, [stadium]);
   const screens = stadium.modelConfig?.screens || [];
@@ -1391,8 +1353,8 @@ export default function Stadium3D({
   const atLimit = activeSelectedSeats.length >= maxSeats;
 
   const seatPlacements = useMemo(
-    () => computeStandSeatPlacements(selectedSeg, activeSeating, stadium.id),
-    [selectedSeg, activeSeating, stadium.id]
+    () => computeStandSeatPlacements(selectedSeg, activeSeating, stadium.id, stadium.modelConfig),
+    [selectedSeg, activeSeating, stadium.id, stadium.modelConfig]
   );
 
   const prevStadiumIdRef = useRef(stadium.id);
@@ -1429,8 +1391,7 @@ export default function Stadium3D({
     if (!seg) return;
     if (
       seg.id === 'main-pavilion' ||
-      (stadium.id === 'multan-cricket-stadium' && seg.id === 'waqar-younis') ||
-      (stadium.id === 'rawalpindi-cricket-stadium' && seg.id === 'shell-end-pavilion')
+      Boolean(stadium.modelConfig?.pavilionSegments?.[seg.id])
     ) {
       setView({
         pos: polar3(48, seg.mid, 22),
@@ -1490,7 +1451,7 @@ export default function Stadium3D({
   // Camera sits just behind the chosen seat inside the stand looking out over the
   // foreground rows & concrete stairway onto the cricket pitch (matching stadium seat.jpg!)
   const viewFromSeatOrStand = () => {
-    const isPav = isPavilionBuildingSegment(selectedSeg, stadium.id);
+    const isPav = isPavilionBuildingSegment(selectedSeg, stadium.modelConfig);
     if (lastInteractedPlacement && selectedSeg && !isPav) {
       const [sx, sy, sz] = lastInteractedPlacement.position;
       const seatR = Math.hypot(sx, sz);
@@ -1712,7 +1673,14 @@ export default function Stadium3D({
               PKR {getDemoUnitPrice(stadium.id, hoveredSeg.tier).toLocaleString()} (Demo)
             </span>
           </div>
-          <p className="mt-1 font-display text-sm font-bold text-white">{hoveredSeg.name}</p>
+          <p className="mt-1 font-display text-sm font-bold text-white">
+            {hoveredSeg.name}
+            {hoveredSeg.indicatedCapacity ? (
+              <span className="ml-1.5 font-sans text-[10px] font-normal text-slate-400">
+                ({hoveredSeg.indicatedCapacity.toLocaleString()} seats)
+              </span>
+            ) : null}
+          </p>
           <div className="mt-1 flex items-center justify-between text-[11px] text-slate-300">
             <span className="inline-flex items-center gap-1">
               <DoorOpen className="h-3 w-3 text-emerald-400" />

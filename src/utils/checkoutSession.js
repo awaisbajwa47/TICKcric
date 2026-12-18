@@ -1,3 +1,5 @@
+import { getStadiumById } from '../data/stadiums';
+
 const DRAFT_STORAGE_KEY = 'tickcric_checkout_draft';
 
 export const SERVICE_CHARGE_CONFIG = {
@@ -42,16 +44,7 @@ export function calculateCheckoutTotals(selectedSeats = [], fallbackUnitPrice = 
  * Example: TC-DEMO-GSL-8K4P2M
  */
 export function generateDemoBookingReference(stadiumId) {
-  const venueCode =
-    stadiumId === 'gaddafi-stadium-lahore'
-      ? 'GSL'
-      : stadiumId === 'national-stadium-karachi'
-        ? 'NSK'
-        : stadiumId === 'multan-cricket-stadium'
-          ? 'MCS'
-          : stadiumId === 'rawalpindi-cricket-stadium'
-            ? 'RCS'
-            : 'VEN';
+  const venueCode = getStadiumById(stadiumId)?.code || 'VEN';
   const timePart = Date.now().toString(36).slice(-4).toUpperCase();
   const randPart = Math.random().toString(36).slice(2, 6).toUpperCase();
   return `TC-DEMO-${venueCode}-${timePart}${randPart}`;

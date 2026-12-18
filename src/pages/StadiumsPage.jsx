@@ -93,6 +93,21 @@ export default function StadiumsPage() {
                     <p>{stadium.renovationUpdate}</p>
                   </div>
 
+                  {/* Transparent Source Data Verification Notes (e.g. RCS4.png Buksh spelling discrepancy) */}
+                  {stadium.openQuestions?.length > 0 && !isRebuild && (
+                    <div
+                      data-testid={`data-verification-note-${stadium.id}`}
+                      className="mt-3 flex gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3.5 text-xs leading-relaxed text-amber-100"
+                    >
+                      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+                      <div className="space-y-1">
+                        {stadium.openQuestions.map((note, idx) => (
+                          <p key={idx}>{note}</p>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
                   {/* Color Swatches */}
                   <div className="mt-5">
                     <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-400">
@@ -202,15 +217,28 @@ export default function StadiumsPage() {
                         {tier.features}
                       </p>
                       <div className="mt-3 flex flex-wrap gap-1.5">
-                        {tier.enclosures.map((enc) => (
-                          <span
-                            key={enc}
-                            className="inline-flex items-center gap-1 rounded-md border border-slate-800 bg-slate-950 px-2.5 py-1 text-xs text-slate-200"
-                          >
-                            <CheckCircle2 className="h-3 w-3 text-emerald-400" />
-                            {enc}
-                          </span>
-                        ))}
+                        {tier.enclosures.map((enc) => {
+                          const seg = stadium.layout?.find(
+                            (s) => s.name.toLowerCase() === enc.toLowerCase()
+                          );
+                          return (
+                            <span
+                              key={enc}
+                              className="inline-flex items-center gap-1 rounded-md border border-slate-800 bg-slate-950 px-2.5 py-1 text-xs text-slate-200"
+                            >
+                              <CheckCircle2 className="h-3 w-3 text-emerald-400" />
+                              <span>{enc}</span>
+                              {seg?.gate ? (
+                                <span className="text-[10px] text-slate-400">· G{seg.gate}</span>
+                              ) : null}
+                              {seg?.indicatedCapacity ? (
+                                <span className="text-[10px] font-semibold text-emerald-300">
+                                  · {seg.indicatedCapacity.toLocaleString()} seats
+                                </span>
+                              ) : null}
+                            </span>
+                          );
+                        })}
                       </div>
                     </div>
                   ))}

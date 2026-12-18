@@ -19,6 +19,7 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { STADIUMS } from '../data/stadiums';
 import {
   fetchAdminAuditLogs,
   fetchAdminBookings,
@@ -32,44 +33,16 @@ import {
   upsertAdminMatch,
 } from '../services/adminService';
 
-const STADIUM_TABS = [
-  {
-    id: 'gaddafi-stadium-lahore',
-    code: 'GSL',
-    name: 'Gaddafi Stadium Lahore',
-    city: 'Lahore',
-    accentBg: 'bg-[#15994E]',
-    accentBorder: 'border-[#35D07F]/50',
-    accentText: 'text-[#35D07F]',
-  },
-  {
-    id: 'national-stadium-karachi',
-    code: 'NSK',
-    name: 'National Stadium Karachi',
-    city: 'Karachi',
-    accentBg: 'bg-[#1D63D8]',
-    accentBorder: 'border-blue-400/50',
-    accentText: 'text-blue-300',
-  },
-  {
-    id: 'multan-cricket-stadium',
-    code: 'MCS',
-    name: 'Multan Cricket Stadium',
-    city: 'Multan',
-    accentBg: 'bg-[#2F6F62]',
-    accentBorder: 'border-teal-400/50',
-    accentText: 'text-teal-300',
-  },
-  {
-    id: 'rawalpindi-cricket-stadium',
-    code: 'RCS',
-    name: 'Rawalpindi Cricket Stadium',
-    city: 'Rawalpindi',
-    accentBg: 'bg-[#0E5A36]',
-    accentBorder: 'border-emerald-400/50',
-    accentText: 'text-emerald-300',
-  },
-];
+// Dynamically derived from the central STADIUMS registry
+const STADIUM_TABS = STADIUMS.map((st) => ({
+  id: st.id,
+  code: st.code,
+  name: st.name,
+  city: st.city,
+  accentBg: st.adminTheme?.accentBg || 'bg-[#15994E]',
+  accentBorder: st.adminTheme?.accentBorder || 'border-[#35D07F]/50',
+  accentText: st.adminTheme?.accentText || 'text-[#35D07F]',
+}));
 
 const NAV_TABS = [
   { id: 'overview', label: 'Overview & Sales', icon: BarChart3 },

@@ -380,6 +380,11 @@ export default function SeatingPlanExplorer({ stadium }) {
                       <MapPin className="h-4 w-4 text-emerald-400" />
                       {stadium.name}, {stadium.city}
                     </p>
+                    {selected.indicatedCapacity && (
+                      <p className="text-xs font-semibold text-emerald-300">
+                        Source capacity (RCS4.png): Max {selected.indicatedCapacity.toLocaleString()} seats
+                      </p>
+                    )}
                   </div>
                   {selected.note && (
                     <p className="mt-3 flex items-start gap-2 rounded-xl border border-slate-800 bg-slate-950/70 p-3 text-xs leading-relaxed text-slate-300">

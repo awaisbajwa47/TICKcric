@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Ticket, Calendar, ShieldCheck, ShieldAlert, UploadCloud, Database } from 'lucide-react';
 import { loadDemoPasses } from '../utils/demoPasses';
+import { STADIUMS } from '../data/stadiums';
 import { getTicketStadiumInfo } from '../utils/eTicket';
 import { useAuth } from '../context/AuthContext';
 import {
@@ -15,10 +16,10 @@ import PageHeroBanner from '../components/common/PageHeroBanner';
 
 const VENUE_FILTERS = [
   { id: 'all', label: 'All Stadiums' },
-  { id: 'gaddafi-stadium-lahore', label: 'Gaddafi Stadium Lahore' },
-  { id: 'national-stadium-karachi', label: 'National Stadium Karachi' },
-  { id: 'multan-cricket-stadium', label: 'Multan Cricket Stadium' },
-  { id: 'rawalpindi-cricket-stadium', label: 'Rawalpindi Cricket Stadium' },
+  ...STADIUMS.map((st) => ({
+    id: st.id,
+    label: st.officialName.includes(st.city) ? st.officialName : st.name,
+  })),
 ];
 
 export default function MyTicketsPage() {
@@ -47,13 +48,10 @@ export default function MyTicketsPage() {
   }, [reloadTickets, isSupabaseConfigured]);
 
   const counts = useMemo(() => {
-    const map = {
-      all: passes.length,
-      'gaddafi-stadium-lahore': 0,
-      'national-stadium-karachi': 0,
-      'multan-cricket-stadium': 0,
-      'rawalpindi-cricket-stadium': 0,
-    };
+    const map = { all: passes.length };
+    STADIUMS.forEach((st) => {
+      map[st.id] = 0;
+    });
     passes.forEach((p) => {
       const info = getTicketStadiumInfo(p);
       map[info.stadiumId] = (map[info.stadiumId] || 0) + 1;

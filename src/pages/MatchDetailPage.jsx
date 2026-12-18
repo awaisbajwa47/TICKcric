@@ -176,10 +176,7 @@ export default function MatchDetailPage() {
         (selectedSegmentId === 'far-end-pavilion' && stadium.modelConfig?.farEndBuilding
           ? {
               id: 'far-end-pavilion',
-              name:
-                stadium.id === 'national-stadium-karachi'
-                  ? 'Opposite Pavilion'
-                  : 'Far End Box/Seat',
+              name: stadium.modelConfig?.farEndName || 'Far End Box/Seat',
               tier: 'pavilion',
               gate: null,
             }

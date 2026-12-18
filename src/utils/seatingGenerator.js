@@ -10,43 +10,12 @@
  *    enclosure data. The two stadiums are never mixed.
  */
 
+import { getStadiumById } from '../data/stadiums';
+
 export const MAX_SEATS_PER_BOOKING = 6;
 
-// Clearly labelled DEMO ticket prices (PKR) per venue & tier key.
-const DEMO_TIER_PRICES = {
-  'gaddafi-stadium-lahore': {
-    pavilion: 15000,
-    vvip: 10000,
-    vip: 6000,
-    premium: 3500,
-    firstClass: 2000,
-    general: 1000,
-  },
-  'national-stadium-karachi': {
-    pavilion: 18000,
-    vvip: 10000,
-    vip: 5500,
-    premium: 3000,
-    firstClassGeneral: 1500,
-  },
-  'multan-cricket-stadium': {
-    pavilion: 12000,
-    vip: 6000,
-    premium: 3500,
-    firstClass: 2200,
-    general: 1200,
-  },
-  'rawalpindi-cricket-stadium': {
-    pavilion: 14000,
-    vip: 6500,
-    premium: 4000,
-    firstClass: 2500,
-    general: 1500,
-  },
-};
-
 export function getDemoUnitPrice(stadiumId, tierKey) {
-  return DEMO_TIER_PRICES[stadiumId]?.[tierKey] ?? 2500;
+  return getStadiumById(stadiumId)?.demoTierPrices?.[tierKey] ?? 2500;
 }
 
 function hashString(str) {
@@ -247,38 +216,40 @@ export function generateEnclosureSeating({
       },
     ];
   } else if (isMcs) {
-    // Multan Cricket Stadium: Covered Amber Upper Bowl (F–J) + Crisp White Lower Bowl (A–E)
+    // Multan Cricket Stadium: Covered bowl with MCS16.jpg category colour accent (Rows A–J)
+    const standAccent = segment.seatColor || '#DC2626';
     sectionSpecs = [
       {
-        id: 'mcs-upper-amber',
-        title: 'Upper Covered Stand — Amber Bucket Seats (Rows F–J · Demo)',
+        id: 'mcs-upper-covered',
+        title: 'Upper Covered Stand (Rows F–J · Demo)',
         subtitle: 'Shaded beneath Multan’s iconic curved teal-green roof canopy',
-        standAccent: '#D99B26',
+        standAccent,
         rows: ['J', 'I', 'H', 'G', 'F'].map((label) => ({ label, seatsPerSide: 8 })),
       },
       {
-        id: 'mcs-lower-white',
-        title: 'Lower Covered Stand — White Bucket Seats (Rows A–E · Demo)',
+        id: 'mcs-lower-covered',
+        title: 'Lower Covered Stand (Rows A–E · Demo)',
         subtitle: 'Closer to the boundary rope with fast outfield views',
-        standAccent: '#F8FAFC',
+        standAccent,
         rows: ['E', 'D', 'C', 'B', 'A'].map((label) => ({ label, seatsPerSide: 8 })),
       },
     ];
   } else if (isRcs) {
-    // Rawalpindi Cricket Stadium: Renovated 2024–25 Permanent Forest-Green Bucket Seats (A–J)
+    // Rawalpindi Cricket Stadium: Renovated permanent bucket seats with RCS4.png category accent (Rows A–J)
+    const standAccent = segment.seatColor || '#DC2626';
     sectionSpecs = [
       {
-        id: 'rcs-upper-green',
-        title: 'Upper Bowl — Renovated Green Bucket Seats (Rows F–J · Demo)',
+        id: 'rcs-upper-bowl',
+        title: 'Upper Bowl — Renovated Bucket Seats (Rows F–J · Demo)',
         subtitle: 'Elevated panoramic view with 2024–25 LED floodlight illumination',
-        standAccent: '#147A4B',
+        standAccent,
         rows: ['J', 'I', 'H', 'G', 'F'].map((label) => ({ label, seatsPerSide: 8 })),
       },
       {
-        id: 'rcs-lower-green',
-        title: 'Lower Bowl — Boundary-Side Green Bucket Seats (Rows A–E · Demo)',
+        id: 'rcs-lower-bowl',
+        title: 'Lower Bowl — Boundary-Side Bucket Seats (Rows A–E · Demo)',
         subtitle: 'Close-up pitch perspective in the renovated Pindi bowl',
-        standAccent: '#0E5A36',
+        standAccent,
         rows: ['E', 'D', 'C', 'B', 'A'].map((label) => ({ label, seatsPerSide: 8 })),
       },
     ];

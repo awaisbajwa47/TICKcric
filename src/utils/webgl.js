@@ -1,5 +1,8 @@
+let cachedWebGLSupport = null;
+
 /**
  * Detects whether WebGL is available in the current browser context.
+ * Caches hardware support per session to avoid unnecessary WebGL context churn.
  * Supports `?webgl=off` query param for users who prefer 2D fallback mode.
  */
 export function isWebGLAvailable() {
@@ -13,7 +16,12 @@ export function isWebGLAvailable() {
       return false;
     }
 
+    if (cachedWebGLSupport !== null) {
+      return cachedWebGLSupport;
+    }
+
     if (!window.WebGLRenderingContext && !window.WebGL2RenderingContext) {
+      cachedWebGLSupport = false;
       return false;
     }
 
@@ -23,10 +31,14 @@ export function isWebGLAvailable() {
       canvas.getContext('webgl', { failIfMajorPerformanceCaveat: false }) ||
       canvas.getContext('experimental-webgl');
 
-    if (!gl) return false;
+    if (!gl) {
+      cachedWebGLSupport = false;
+      return false;
+    }
 
     const loseExt = gl.getExtension?.('WEBGL_lose_context');
     loseExt?.loseContext?.();
+    cachedWebGLSupport = true;
     return true;
   } catch {
     return false;
