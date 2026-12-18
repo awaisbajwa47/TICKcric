@@ -41,6 +41,38 @@ export function getTicketStadiumInfo(pass) {
     };
   }
 
+  if (id === 'multan-cricket-stadium' || combined.includes('multan')) {
+    return {
+      stadiumId: 'multan-cricket-stadium',
+      stadiumDisplayName: 'Multan Cricket Stadium',
+      officialSubtitle: 'Gulshan-e-Yousaf, Multan',
+      venueCode: 'MCS',
+      city: 'Multan',
+      accentHex: '#2F6F62',
+      accentBgClass: 'from-teal-600/25 via-slate-900 to-slate-950',
+      accentBorderClass: 'border-teal-500/35',
+      accentTextClass: 'text-teal-300',
+      isRebuildVenue: false,
+      rebuildNote: null,
+    };
+  }
+
+  if (id === 'rawalpindi-cricket-stadium' || combined.includes('rawalpindi') || combined.includes('pindi')) {
+    return {
+      stadiumId: 'rawalpindi-cricket-stadium',
+      stadiumDisplayName: 'Rawalpindi Cricket Stadium',
+      officialSubtitle: 'Pindi Cricket Stadium · Stadium Road',
+      venueCode: 'RCS',
+      city: 'Rawalpindi',
+      accentHex: '#0E5A36',
+      accentBgClass: 'from-emerald-700/25 via-slate-900 to-slate-950',
+      accentBorderClass: 'border-emerald-500/35',
+      accentTextClass: 'text-emerald-300',
+      isRebuildVenue: false,
+      rebuildNote: null,
+    };
+  }
+
   return {
     stadiumId: 'gaddafi-stadium-lahore',
     stadiumDisplayName: 'Gaddafi Stadium Lahore',
@@ -230,7 +262,14 @@ export async function downloadTicketPdf(pass) {
   const topY = 16;
 
   // Stadium RGB accent
-  const accentRgb = ticket.venueCode === 'NSK' ? [29, 99, 216] : [21, 153, 78];
+  const accentRgb =
+    ticket.venueCode === 'NSK'
+      ? [29, 99, 216]
+      : ticket.venueCode === 'MCS'
+        ? [47, 111, 98]
+        : ticket.venueCode === 'RCS'
+          ? [14, 90, 54]
+          : [21, 153, 78];
 
   // Outer card background (clean light paper-friendly ticket with dark header)
   doc.setFillColor(248, 250, 252);

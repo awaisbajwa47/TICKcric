@@ -51,6 +51,24 @@ const STADIUM_TABS = [
     accentBorder: 'border-blue-400/50',
     accentText: 'text-blue-300',
   },
+  {
+    id: 'multan-cricket-stadium',
+    code: 'MCS',
+    name: 'Multan Cricket Stadium',
+    city: 'Multan',
+    accentBg: 'bg-[#2F6F62]',
+    accentBorder: 'border-teal-400/50',
+    accentText: 'text-teal-300',
+  },
+  {
+    id: 'rawalpindi-cricket-stadium',
+    code: 'RCS',
+    name: 'Rawalpindi Cricket Stadium',
+    city: 'Rawalpindi',
+    accentBg: 'bg-[#0E5A36]',
+    accentBorder: 'border-emerald-400/50',
+    accentText: 'text-emerald-300',
+  },
 ];
 
 const NAV_TABS = [
@@ -444,7 +462,7 @@ export default function AdminDashboardPage() {
             <div
               role="tablist"
               aria-label="Select stadium workspace"
-              className="inline-flex rounded-2xl border border-[#2E5247] bg-[#101820] p-1"
+              className="flex flex-wrap gap-1 rounded-2xl border border-[#2E5247] bg-[#101820] p-1"
             >
               {STADIUM_TABS.map((st) => {
                 const active = activeStadiumId === st.id;
@@ -456,13 +474,13 @@ export default function AdminDashboardPage() {
                     aria-selected={active}
                     data-testid={`admin-stadium-tab-${st.code.toLowerCase()}`}
                     onClick={() => handleSwitchStadium(st.id)}
-                    className={`rounded-xl px-4 py-2 text-xs font-bold transition ${
+                    className={`rounded-xl px-3.5 py-2 text-xs font-bold transition ${
                       active
                         ? `${st.accentBg} text-white shadow-md`
                         : 'text-[#9CA3AF] hover:text-white'
                     }`}
                   >
-                    {st.name} ({st.code})
+                    {st.city} ({st.code})
                   </button>
                 );
               })}

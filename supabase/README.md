@@ -21,8 +21,12 @@ Open **Supabase Dashboard → SQL Editor** and execute each file in order:
    - Hardens `SECURITY DEFINER` RPC execution privileges so `anon` can only invoke `get_match_booked_seat_ids` and cannot execute booking or helper functions.
 4. [`supabase/migrations/004_admin_dashboard_and_audit_logs.sql`](./migrations/004_admin_dashboard_and_audit_logs.sql)
    - Creates the immutable `public.admin_audit_logs` table (admin-only `SELECT` via RLS) and 5 role-protected (`public.is_admin()`), stadium-isolated admin RPCs (`admin_upsert_match`, `admin_update_enclosure_price`, `admin_set_seat_availability`, `admin_manage_booking`, `admin_get_stadium_stats`).
-5. [`supabase/seed.sql`](./seed.sql)
-   - Idempotently seeds both stadiums, 8 demo matches, all GSL & NSK enclosures, and matching seat records.
+5. [`supabase/migrations/005_allow_sql_editor_admin_bootstrap.sql`](./migrations/005_allow_sql_editor_admin_bootstrap.sql)
+   - Allows trusted SQL Editor (`postgres` / `supabase_admin`) and `service_role` sessions to bootstrap the initial admin while keeping non-admin client role changes blocked.
+6. [`supabase/migrations/006_add_mcs_and_rcs_stadiums.sql`](./migrations/006_add_mcs_and_rcs_stadiums.sql)
+   - Non-destructively adds **Multan Cricket Stadium (MCS)** and **Rawalpindi Cricket Stadium (RCS)** stadiums, 6 new matches, 20 enclosures, 2,752 seats, and updates `create_atomic_booking()` venue reference codes (`GSL`, `NSK`, `MCS`, `RCS`).
+7. [`supabase/seed.sql`](./seed.sql)
+   - Idempotently seeds GSL & NSK baseline records.
 
 ## 2b. Promoting an Admin Account (`/admin`)
 Users cannot self-promote to `admin` via the client app (blocked by RLS policy `profiles_update_own`). To grant an account access to `/admin`, run this in **Supabase Dashboard → SQL Editor**:

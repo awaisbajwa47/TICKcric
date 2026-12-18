@@ -21,8 +21,8 @@ export default function Footer() {
               </span>
             </Link>
             <p className="max-w-md text-xs leading-relaxed text-[#9CA3AF]">
-              Fast 3D cricket ticket booking for Gaddafi Stadium Lahore &amp; National Stadium
-              Karachi. Demo platform — fixtures and tickets shown are for demonstration only.
+              Fast 3D cricket ticket booking for Lahore, Karachi, Multan &amp; Rawalpindi stadiums.
+              Demo platform — fixtures and tickets shown are for demonstration only.
             </p>
           </div>
 

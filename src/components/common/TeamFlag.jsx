@@ -187,6 +187,76 @@ export default function TeamFlag({ code, className = 'h-full w-full', title }) {
         </svg>
       );
 
+    case 'SA':
+      // Official National Flag of South Africa
+      return (
+        <svg viewBox="0 0 120 80" preserveAspectRatio="xMidYMid slice" className={className} role="img" aria-label={title || 'South Africa flag'}>
+          <rect width="120" height="40" fill="#E03C31" />
+          <rect y="40" width="120" height="40" fill="#001489" />
+          <path d="M0,0 L48,40 L0,80" fill="none" stroke="#FFFFFF" strokeWidth="22" />
+          <path d="M44,40 H120" fill="none" stroke="#FFFFFF" strokeWidth="24" />
+          <path d="M0,0 L46,40 L0,80 M44,40 H120" fill="none" stroke="#007749" strokeWidth="14" />
+          <polygon points="0,8 37,40 0,72" fill="#FFB81C" />
+          <polygon points="0,15 29,40 0,65" fill="#000000" />
+        </svg>
+      );
+
+    case 'MS':
+      // Multan Sultans — Iconic Sultans Teal-Green & Gold Crest Banner
+      return (
+        <svg viewBox="0 0 120 80" preserveAspectRatio="xMidYMid slice" className={className} role="img" aria-label={title || 'Multan Sultans flag'}>
+          <rect width="120" height="80" fill="#0B3B2E" />
+          <polygon points="0,0 82,0 52,80 0,80" fill="#10B981" />
+          <polygon points="82,0 94,0 64,80 52,80" fill="#F5B942" />
+          <polygon points="28,22 38,34 28,46 18,34" fill="#F5B942" />
+          <text x="86" y="52" textAnchor="middle" fill="#FFFFFF" fontWeight="900" fontSize="22" fontFamily="sans-serif">
+            MS
+          </text>
+        </svg>
+      );
+
+    case 'IU':
+      // Islamabad United — Iconic United Crimson Red & Stadium Gold Banner
+      return (
+        <svg viewBox="0 0 120 80" preserveAspectRatio="xMidYMid slice" className={className} role="img" aria-label={title || 'Islamabad United flag'}>
+          <rect width="120" height="80" fill="#7F1D1D" />
+          <polygon points="0,0 92,0 60,80 0,80" fill="#DC2626" />
+          <polygon points="92,0 104,0 72,80 60,80" fill="#F5B942" />
+          <polygon
+            fill="#F5B942"
+            points="32,22 35.5,32 46,32 37.5,38 40.8,48 32,42 23.2,48 26.5,38 18,32 28.5,32"
+          />
+          <text x="88" y="52" textAnchor="middle" fill="#FFFFFF" fontWeight="900" fontSize="22" fontFamily="sans-serif">
+            IU
+          </text>
+        </svg>
+      );
+
+    case 'MLR':
+      // Multan Region — Multan Brick Terracotta & Teal
+      return (
+        <svg viewBox="0 0 120 80" preserveAspectRatio="xMidYMid slice" className={className} role="img" aria-label={title || 'Multan Region flag'}>
+          <rect width="120" height="80" fill="#9A523B" />
+          <polygon points="0,0 76,0 48,80 0,80" fill="#2F6F62" />
+          <polygon points="76,0 86,0 58,80 48,80" fill="#F5B942" />
+          <text x="60" y="50" textAnchor="middle" fill="#FFFFFF" fontWeight="800" fontSize="19" fontFamily="sans-serif">
+            MLR
+          </text>
+        </svg>
+      );
+
+    case 'FSW':
+      // Faisalabad Wolves — Slate Navy & Amber Gold
+      return (
+        <svg viewBox="0 0 120 80" preserveAspectRatio="xMidYMid slice" className={className} role="img" aria-label={title || 'Faisalabad Wolves flag'}>
+          <rect width="120" height="80" fill="#0F172A" />
+          <polygon points="0,0 120,0 120,30 0,58" fill="#D97706" />
+          <text x="60" y="52" textAnchor="middle" fill="#FFFFFF" fontWeight="800" fontSize="19" fontFamily="sans-serif">
+            FSW
+          </text>
+        </svg>
+      );
+
     default:
       return (
         <svg viewBox="0 0 120 80" preserveAspectRatio="xMidYMid slice" className={className} role="img" aria-label={title || 'Team flag'}>

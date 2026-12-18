@@ -80,7 +80,7 @@ export default function CheckoutPage() {
             No Seats Selected for Checkout
           </h1>
           <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-slate-400">
-            Please choose a match at Gaddafi Stadium Lahore or National Stadium Karachi and select
+            Please choose a match at Lahore, Karachi, Multan, or Rawalpindi and select
             your individual seats before proceeding to demo checkout.
           </p>
           <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">

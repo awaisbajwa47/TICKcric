@@ -228,7 +228,7 @@ export default function HeroSection() {
               <ArrowRight className="h-5 w-5 stroke-[2.5]" />
             </button>
             <span className="text-xs font-medium text-[#9CA3AF]">
-              Instant 3D seat selection • Lahore &amp; Karachi
+              Instant 3D seat selection • Lahore · Karachi · Multan · Rawalpindi
             </span>
           </div>
         </div>

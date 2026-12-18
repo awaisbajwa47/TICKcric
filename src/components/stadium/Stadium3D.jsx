@@ -71,6 +71,26 @@ const STAND_TOP = upperProfile.hEnd;
 const STAND_BACK = upperProfile.rEnd;
 const parapetProfile = rimProfile(STAND_BACK, STAND_TOP);
 
+// Curved arched canopy profile for Multan Cricket Stadium's signature teal-green stand roofs
+const canopyProfile = [
+  new THREE.Vector2(lowerProfile.rEnd - 1.5, STAND_TOP + 5.2),
+  new THREE.Vector2(lowerProfile.rEnd + 3.2, STAND_TOP + 7.4),
+  new THREE.Vector2(STAND_BACK - 2.0, STAND_TOP + 7.6),
+  new THREE.Vector2(STAND_BACK + 1.8, STAND_TOP + 4.8),
+  new THREE.Vector2(STAND_BACK + 1.5, STAND_TOP + 4.1),
+  new THREE.Vector2(STAND_BACK - 2.0, STAND_TOP + 6.9),
+  new THREE.Vector2(lowerProfile.rEnd + 3.2, STAND_TOP + 6.7),
+  new THREE.Vector2(lowerProfile.rEnd - 1.5, STAND_TOP + 4.6),
+];
+
+function isPavilionBuildingSegment(seg, stadiumId) {
+  if (!seg) return false;
+  if (seg.id === 'main-pavilion' || seg.id === 'far-end-pavilion') return true;
+  if (stadiumId === 'multan-cricket-stadium' && seg.id === 'waqar-younis') return true;
+  if (stadiumId === 'rawalpindi-cricket-stadium' && seg.id === 'shell-end-pavilion') return true;
+  return false;
+}
+
 // Shared geometries for sculpted rounded stadium bucket chairs
 const CHAIR_PEDESTAL_GEO = new THREE.BoxGeometry(0.36, 0.24, 0.34);
 const CHAIR_CUSHION_GEO = new THREE.BoxGeometry(0.74, 0.22, 0.56);
@@ -88,16 +108,23 @@ function computeStandSeatPlacements(seg, seating, stadiumId) {
   const placements = [];
   const isMainPavilion = seg.id === 'main-pavilion';
   const isFarEndPavilion = seg.id === 'far-end-pavilion';
+  const isBowlPavilion =
+    isMainPavilion ||
+    (stadiumId === 'multan-cricket-stadium' && seg.id === 'waqar-younis') ||
+    (stadiumId === 'rawalpindi-cricket-stadium' && seg.id === 'shell-end-pavilion');
   const isKarachi = stadiumId === 'national-stadium-karachi';
+  const isPindi = stadiumId === 'rawalpindi-cricket-stadium';
 
-  if (isMainPavilion || isFarEndPavilion) {
+  if (isBowlPavilion || isFarEndPavilion) {
     const pavWidth = isFarEndPavilion
       ? isKarachi
         ? 36
         : 44
       : isKarachi
         ? 34
-        : 26;
+        : isPindi && isMainPavilion
+          ? 42
+          : 28;
     const frontR = isFarEndPavilion ? STAND_BACK + 1.4 : LOWER.rStart + 4.3;
     const rotY = -deg2rad(seg.mid) - Math.PI / 2;
     const center = polar3(frontR, seg.mid, 0);
@@ -232,8 +259,8 @@ function computeStandSeatPlacements(seg, seating, stadiumId) {
  * Concrete stepped stairway aisle with a metallic handrail running down the
  * center of the focused stand (matching the stadium seat reference photos).
  */
-function StandStairwayAisle({ seg }) {
-  if (!seg || seg.id === 'main-pavilion') return null;
+function StandStairwayAisle({ seg, stadiumId }) {
+  if (!seg || isPavilionBuildingSegment(seg, stadiumId)) return null;
 
   const steps = useMemo(() => {
     const list = [];
@@ -477,6 +504,7 @@ function Chair3D({ placement, isSelected, isHovered, atLimit, onToggleSeat, onHo
 
 function StandSeats3D({
   seg,
+  stadiumId,
   placements,
   selectedSeatUids,
   hoveredSeatUid,
@@ -486,7 +514,7 @@ function StandSeats3D({
 }) {
   return (
     <group name="stand-seats-3d">
-      <StandStairwayAisle seg={seg} />
+      <StandStairwayAisle seg={seg} stadiumId={stadiumId} />
       {placements.map((placement) => (
         <Chair3D
           key={placement.seat.uid}
@@ -528,6 +556,7 @@ function SeatMaterial({ color, dimmed, highlightMode }) {
 function Stand({
   seg,
   isTwoTone,
+  modelConfig,
   dimmed,
   isSelected,
   isHovered,
@@ -535,17 +564,26 @@ function Stand({
   onSelect,
   onHover,
 }) {
+  const isMultan = modelConfig?.colorScheme === 'multanCanopy';
+  const isPindi = modelConfig?.colorScheme === 'pindiGreenWhite';
+  const hasCanopy = Boolean(modelConfig?.hasCurvedCanopy);
+
   const lowerGeo = useMemo(() => latheFor(lowerProfile.pts, seg.start, seg.end), [seg]);
   const upperGeo = useMemo(() => latheFor(upperProfile.pts, seg.start, seg.end), [seg]);
   const rimGeo = useMemo(() => latheFor(parapetProfile, seg.start, seg.end), [seg]);
+  const canopyGeo = useMemo(
+    () => (hasCanopy ? latheFor(canopyProfile, seg.start, seg.end) : null),
+    [seg, hasCanopy]
+  );
 
   useEffect(
     () => () => {
       lowerGeo.dispose();
       upperGeo.dispose();
       rimGeo.dispose();
+      canopyGeo?.dispose();
     },
-    [lowerGeo, upperGeo, rimGeo]
+    [lowerGeo, upperGeo, rimGeo, canopyGeo]
   );
 
   const isGallery = seg.tier === 'pavilion';
@@ -553,16 +591,24 @@ function Stand({
     ? '#1E293B'
     : isGallery
       ? '#CBD5E1'
-      : isTwoTone
-        ? SEAT_GREEN
-        : seg.seatColor || SEAT_GREEN;
+      : isMultan
+        ? modelConfig?.lowerSeatColor || '#F8FAFC'
+        : isPindi
+          ? modelConfig?.lowerSeatColor || '#0E5A36'
+          : isTwoTone
+            ? SEAT_GREEN
+            : seg.seatColor || SEAT_GREEN;
   const upperColor = showingIndividualSeats
     ? '#334155'
     : isGallery
       ? '#E2E8F0'
-      : isTwoTone
-        ? SEAT_WHITE
-        : seg.seatColor || SEAT_WHITE;
+      : isMultan
+        ? modelConfig?.upperSeatColor || '#D99B26'
+        : isPindi
+          ? modelConfig?.upperSeatColor || '#147A4B'
+          : isTwoTone
+            ? SEAT_WHITE
+            : seg.seatColor || SEAT_WHITE;
 
   const highlightMode = showingIndividualSeats
     ? null
@@ -571,7 +617,14 @@ function Stand({
       : isSelected
         ? 'selected'
         : null;
-  const rimColor = isHovered && !showingIndividualSeats ? '#FACC15' : isSelected ? '#10B981' : '#E2E8F0';
+  const rimColor =
+    isHovered && !showingIndividualSeats
+      ? '#FACC15'
+      : isSelected
+        ? '#10B981'
+        : isMultan
+          ? modelConfig?.brickColor || '#9A523B'
+          : '#E2E8F0';
 
   const touchGesture = useTouchLongPress(
     () => onHover(seg.id),
@@ -620,6 +673,15 @@ function Stand({
       <mesh geometry={rimGeo}>
         <SeatMaterial color={rimColor} dimmed={dimmed} highlightMode={highlightMode} />
       </mesh>
+      {canopyGeo && !showingIndividualSeats && (
+        <mesh geometry={canopyGeo}>
+          <SeatMaterial
+            color={modelConfig?.canopyColor || '#2F6F62'}
+            dimmed={dimmed}
+            highlightMode={highlightMode}
+          />
+        </mesh>
+      )}
     </group>
   );
 }
@@ -635,13 +697,19 @@ function MainPavilion({
   onHover,
 }) {
   const isKarachi = style === 'karachi';
-  const depth = isKarachi ? 22 : 24;
-  const width = isKarachi ? 38 : 30;
-  const height = isKarachi ? 28 : 26;
+  const isMultan = style === 'multan' || style === 'multan-north';
+  const isMultanMain = style === 'multan';
+  const isPindiMain = style === 'rawalpindi';
+  const isPindiShell = style === 'rawalpindi-shell';
+  const depth = isKarachi ? 22 : isPindiMain ? 20 : isPindiShell ? 16 : isMultan ? 20 : 24;
+  const width = isKarachi ? 38 : isPindiMain ? 48 : isPindiShell ? 30 : isMultan ? 34 : 30;
+  const height = isKarachi ? 28 : isPindiMain ? 20 : isPindiShell ? 22 : isMultan ? 22 : 26;
   const rMid = LOWER.rStart + 5 + depth / 2;
   const pos = polar3(rMid, seg.mid, 0);
   const rotY = -deg2rad(seg.mid) + Math.PI / 2;
   const mat = { transparent: dimmed, opacity: dimmed ? 0.2 : 1 };
+
+  const bodyColor = isMultan ? '#9A523B' : '#F1F5F9';
 
   const emissive =
     !showingIndividualSeats && isHovered ? '#FACC15' : isSelected ? '#10B981' : '#000000';
@@ -687,7 +755,7 @@ function MainPavilion({
       <mesh position={[0, height / 2, 0]}>
         <boxGeometry args={[width, height, depth]} />
         <meshStandardMaterial
-          color="#F1F5F9"
+          color={bodyColor}
           emissive={emissive}
           emissiveIntensity={emissiveIntensity}
           {...mat}
@@ -695,7 +763,7 @@ function MainPavilion({
       </mesh>
 
       {(isHovered || isSelected) && (
-        <mesh position={[0, height + 0.6, 0]}>
+        <mesh position={[0, height + (isMultan ? 4.4 : 0.6), 0]}>
           <boxGeometry args={[width + 1.4, 1.1, depth + 1.4]} />
           <meshStandardMaterial
             color={isHovered && !showingIndividualSeats ? '#FACC15' : '#10B981'}
@@ -705,11 +773,25 @@ function MainPavilion({
         </mesh>
       )}
 
-      {(isKarachi ? [5, 11, 17, 23] : [5, 10, 15, 20]).map((y, idx) => (
-        <mesh key={y} position={[0, y, -depth / 2 - 0.05]}>
+      {(isKarachi ? [5, 11, 17, 23] : isMultan ? [5, 11, 17] : [5, 10, 15, 19]).map((y, idx) => (
+        <mesh key={y} position={[0, y, -depth / 2 - 0.06]}>
           <planeGeometry args={[width - 2.5, 2.8]} />
           <meshStandardMaterial
-            color={isKarachi && (idx === 1 || idx === 2) ? '#0F172A' : '#1E293B'}
+            color={
+              isMultan
+                ? idx >= 1
+                  ? '#15803D'
+                  : '#1E293B'
+                : isPindiMain
+                  ? idx === 1
+                    ? '#C81E2B'
+                    : idx === 2
+                      ? '#1E3A8A'
+                      : '#1E293B'
+                  : isKarachi && (idx === 1 || idx === 2)
+                    ? '#0F172A'
+                    : '#1E293B'
+            }
             emissive={isKarachi && (idx === 1 || idx === 2) ? '#38BDF8' : '#000000'}
             emissiveIntensity={isKarachi && (idx === 1 || idx === 2) ? 0.25 : 0}
             side={THREE.DoubleSide}
@@ -739,6 +821,47 @@ function MainPavilion({
             </mesh>
           ))}
         </>
+      ) : isMultan ? (
+        <>
+          {/* Signature Multan curved teal-green raised pavilion roof canopy */}
+          {!showingIndividualSeats && (
+            <mesh position={[0, height + 2.4, -1]} rotation={[0.14, 0, 0]}>
+              <boxGeometry args={[width + 2, 1.4, depth + 2]} />
+              <meshStandardMaterial color="#2F6F62" roughness={0.45} {...mat} />
+            </mesh>
+          )}
+          {/* Multani domed brick entrance turrets on Main Pavilion exterior */}
+          {isMultanMain &&
+            [-width / 2 + 4.5, width / 2 - 4.5].map((x) => (
+              <group key={x} position={[x, 0, depth / 2 + 1.4]}>
+                <mesh position={[0, height * 0.42, 0]}>
+                  <cylinderGeometry args={[2.3, 2.5, height * 0.84, 14]} />
+                  <meshStandardMaterial color="#8A4530" roughness={0.75} {...mat} />
+                </mesh>
+                <mesh position={[0, height * 0.84, 0]}>
+                  <sphereGeometry args={[2.35, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2]} />
+                  <meshStandardMaterial color="#2F6F62" roughness={0.4} {...mat} />
+                </mesh>
+              </group>
+            ))}
+        </>
+      ) : isPindiMain ? (
+        <>
+          {/* Renovated Pindi Main Pavilion crimson & royal-blue exterior trim */}
+          <mesh position={[0, height * 0.72, depth / 2 + 0.3]}>
+            <boxGeometry args={[width - 2, 3.2, 0.6]} />
+            <meshStandardMaterial color="#1E3A8A" roughness={0.45} {...mat} />
+          </mesh>
+          <mesh position={[0, height * 0.38, depth / 2 + 0.3]}>
+            <boxGeometry args={[width - 2, 2.4, 0.6]} />
+            <meshStandardMaterial color="#C81E2B" roughness={0.45} {...mat} />
+          </mesh>
+        </>
+      ) : isPindiShell ? (
+        <mesh position={[0, height - 1.2, 0]}>
+          <boxGeometry args={[width + 0.8, 1.6, depth + 0.8]} />
+          <meshStandardMaterial color="#0E5A36" roughness={0.5} {...mat} />
+        </mesh>
       ) : (
         [-width / 2 + 3, width / 2 - 3].map((x) => (
           <mesh key={x} position={[x, height / 2, depth / 2 + 0.3]}>
@@ -1019,6 +1142,7 @@ function LabelProjector({ segments, screens, labelRefs, hoveredSeatPos, seatTool
 }
 
 function Scene({
+  stadiumId,
   segments,
   farEndSeg,
   modelConfig,
@@ -1089,11 +1213,42 @@ function Scene({
             />
           );
         }
+        if (pavilionStyle === 'multan' && seg.id === 'waqar-younis') {
+          return (
+            <MainPavilion
+              key={seg.id}
+              seg={seg}
+              style="multan-north"
+              dimmed={dimmed}
+              isSelected={isSelected}
+              isHovered={isHovered}
+              showingIndividualSeats={showingIndividualSeats}
+              onSelect={onSelect}
+              onHover={setHoverId}
+            />
+          );
+        }
+        if (pavilionStyle === 'rawalpindi' && seg.id === 'shell-end-pavilion') {
+          return (
+            <MainPavilion
+              key={seg.id}
+              seg={seg}
+              style="rawalpindi-shell"
+              dimmed={dimmed}
+              isSelected={isSelected}
+              isHovered={isHovered}
+              showingIndividualSeats={showingIndividualSeats}
+              onSelect={onSelect}
+              onHover={setHoverId}
+            />
+          );
+        }
         return (
           <Stand
             key={seg.id}
             seg={seg}
             isTwoTone={isTwoTone}
+            modelConfig={modelConfig}
             dimmed={dimmed}
             isSelected={isSelected}
             isHovered={isHovered}
@@ -1107,6 +1262,7 @@ function Scene({
       {showStandSeats && selectedSeg && seatPlacements.length > 0 && (
         <StandSeats3D
           seg={selectedSeg}
+          stadiumId={stadiumId}
           placements={seatPlacements}
           selectedSeatUids={selectedSeatUids}
           hoveredSeatUid={hoveredSeatUid}
@@ -1271,7 +1427,11 @@ export default function Stadium3D({
   // Smoothly zoom camera right onto the clicked stand so every separated 3D bucket seat is large & clear
   const focusOnStand = (seg) => {
     if (!seg) return;
-    if (seg.id === 'main-pavilion') {
+    if (
+      seg.id === 'main-pavilion' ||
+      (stadium.id === 'multan-cricket-stadium' && seg.id === 'waqar-younis') ||
+      (stadium.id === 'rawalpindi-cricket-stadium' && seg.id === 'shell-end-pavilion')
+    ) {
       setView({
         pos: polar3(48, seg.mid, 22),
         target: polar3(84, seg.mid, 14),
@@ -1330,7 +1490,8 @@ export default function Stadium3D({
   // Camera sits just behind the chosen seat inside the stand looking out over the
   // foreground rows & concrete stairway onto the cricket pitch (matching stadium seat.jpg!)
   const viewFromSeatOrStand = () => {
-    if (lastInteractedPlacement && selectedSeg && selectedSeg.id !== 'main-pavilion') {
+    const isPav = isPavilionBuildingSegment(selectedSeg, stadium.id);
+    if (lastInteractedPlacement && selectedSeg && !isPav) {
       const [sx, sy, sz] = lastInteractedPlacement.position;
       const seatR = Math.hypot(sx, sz);
       const eyeR = Math.min(seatR + 3.2, STAND_BACK - 0.6);
@@ -1349,7 +1510,7 @@ export default function Stadium3D({
       return;
     }
     if (!selectedSeg) return;
-    if (selectedSeg.id === 'main-pavilion') {
+    if (isPav) {
       setView({
         pos: polar3(LOWER.rStart + 1, selectedSeg.mid, 15),
         target: new THREE.Vector3(0, 0, 0),
@@ -1404,6 +1565,7 @@ export default function Stadium3D({
         }}
       >
         <Scene
+          stadiumId={stadium.id}
           segments={segments}
           farEndSeg={farEndSeg}
           modelConfig={stadium.modelConfig}

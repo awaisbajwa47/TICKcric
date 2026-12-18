@@ -29,6 +29,20 @@ const DEMO_TIER_PRICES = {
     premium: 3000,
     firstClassGeneral: 1500,
   },
+  'multan-cricket-stadium': {
+    pavilion: 12000,
+    vip: 6000,
+    premium: 3500,
+    firstClass: 2200,
+    general: 1200,
+  },
+  'rawalpindi-cricket-stadium': {
+    pavilion: 14000,
+    vip: 6500,
+    premium: 4000,
+    firstClass: 2500,
+    general: 1500,
+  },
 };
 
 export function getDemoUnitPrice(stadiumId, tierKey) {
@@ -78,6 +92,8 @@ export function generateEnclosureSeating({
   const seedKey = `${matchId || 'demo'}:${stadium.id}:${segment.id}`;
   const isGsl = stadium.id === 'gaddafi-stadium-lahore';
   const isNsk = stadium.id === 'national-stadium-karachi';
+  const isMcs = stadium.id === 'multan-cricket-stadium';
+  const isRcs = stadium.id === 'rawalpindi-cricket-stadium';
   const resolvedTierKey = tierKey || segment.tier;
   const unitPrice = getDemoUnitPrice(stadium.id, resolvedTierKey);
 
@@ -101,22 +117,90 @@ export function generateEnclosureSeating({
             rows: ['B2-C', 'B2-B', 'B2-A'].map((label) => ({ label, seatsPerSide: 6 })),
           },
         ]
-      : [
-          {
-            id: 'gsl-pavilion-upper',
-            title: 'Main Pavilion — Upper Suites (Demo Grid)',
-            subtitle: 'Elevated central pavilion balcony',
-            standAccent: '#F1F5F9',
-            rows: ['P-D', 'P-C'].map((label) => ({ label, seatsPerSide: 6 })),
-          },
-          {
-            id: 'gsl-pavilion-lower',
-            title: 'Main Pavilion — Lower Box Seating (Demo Grid)',
-            subtitle: 'Direct central pitch view • Pavilion Gold facade',
-            standAccent: '#15994E',
-            rows: ['P-B', 'P-A'].map((label) => ({ label, seatsPerSide: 6 })),
-          },
-        ];
+      : isMcs
+        ? [
+            {
+              id: 'mcs-pavilion-upper',
+              title: 'Inzamam-ul-Haq Pavilion — Upper Deck (Rows C–D · Demo)',
+              subtitle: 'Raised green-seated hospitality balcony under curved teal canopy',
+              standAccent: '#2F6F62',
+              rows: ['D', 'C'].map((label) => ({ label, seatsPerSide: 6 })),
+            },
+            {
+              id: 'mcs-pavilion-lower',
+              title: 'Inzamam-ul-Haq Pavilion — Lower Boxes (Rows A–B · Demo)',
+              subtitle: 'Direct central Main Pavilion End sightline',
+              standAccent: '#15803D',
+              rows: ['B', 'A'].map((label) => ({ label, seatsPerSide: 6 })),
+            },
+          ]
+        : isRcs
+          ? [
+              {
+                id: 'rcs-pavilion-upper',
+                title: 'Main Pavilion — Upper VIP Deck (Rows C–D · Demo)',
+                subtitle: 'Refurbished Pavilion End hospitality suites (2024–25 upgrade)',
+                standAccent: '#1E3A8A',
+                rows: ['D', 'C'].map((label) => ({ label, seatsPerSide: 6 })),
+              },
+              {
+                id: 'rcs-pavilion-lower',
+                title: 'Main Pavilion — Lower Crimson Deck (Rows A–B · Demo)',
+                subtitle: 'Central Pavilion End elevated bucket seating',
+                standAccent: '#C81E2B',
+                rows: ['B', 'A'].map((label) => ({ label, seatsPerSide: 6 })),
+              },
+            ]
+          : [
+              {
+                id: 'gsl-pavilion-upper',
+                title: 'Main Pavilion — Upper Suites (Demo Grid)',
+                subtitle: 'Elevated central pavilion balcony',
+                standAccent: '#F1F5F9',
+                rows: ['P-D', 'P-C'].map((label) => ({ label, seatsPerSide: 6 })),
+              },
+              {
+                id: 'gsl-pavilion-lower',
+                title: 'Main Pavilion — Lower Box Seating (Demo Grid)',
+                subtitle: 'Direct central pitch view • Pavilion Gold facade',
+                standAccent: '#15994E',
+                rows: ['P-B', 'P-A'].map((label) => ({ label, seatsPerSide: 6 })),
+              },
+            ];
+  } else if (isMcs && segment.id === 'waqar-younis') {
+    sectionSpecs = [
+      {
+        id: 'mcs-north-pavilion-upper',
+        title: 'Waqar Younis — North Pavilion Upper Deck (Rows C–D · Demo)',
+        subtitle: 'Elevated straight-down-the-wicket hospitality rows',
+        standAccent: '#2F6F62',
+        rows: ['D', 'C'].map((label) => ({ label, seatsPerSide: 6 })),
+      },
+      {
+        id: 'mcs-north-pavilion-lower',
+        title: 'Waqar Younis — North Pavilion Lower Deck (Rows A–B · Demo)',
+        subtitle: 'Direct North Pavilion End pitch sightline',
+        standAccent: '#15803D',
+        rows: ['B', 'A'].map((label) => ({ label, seatsPerSide: 6 })),
+      },
+    ];
+  } else if (isRcs && segment.id === 'shell-end-pavilion') {
+    sectionSpecs = [
+      {
+        id: 'rcs-shell-upper',
+        title: 'Shell End Media Center — Upper VIP Boxes (Rows C–D · Demo)',
+        subtitle: 'Refurbished Shell End hospitality deck between both replay screens',
+        standAccent: '#E2E8F0',
+        rows: ['D', 'C'].map((label) => ({ label, seatsPerSide: 6 })),
+      },
+      {
+        id: 'rcs-shell-lower',
+        title: 'Shell End Media Center — Lower Viewing Deck (Rows A–B · Demo)',
+        subtitle: 'Straight-down-the-ground Shell End viewing seats',
+        standAccent: '#0E5A36',
+        rows: ['B', 'A'].map((label) => ({ label, seatsPerSide: 6 })),
+      },
+    ];
   } else if (segment.id.startsWith('gallery-')) {
     const prefix = segment.id === 'gallery-1' ? 'G1' : 'G2';
     sectionSpecs = [
@@ -160,6 +244,42 @@ export function generateEnclosureSeating({
         subtitle: 'Closer to the boundary rope (2025 re-profiled bowl)',
         standAccent: '#15994E',
         rows: ['F', 'E', 'D', 'C', 'B', 'A'].map((label) => ({ label, seatsPerSide: 8 })),
+      },
+    ];
+  } else if (isMcs) {
+    // Multan Cricket Stadium: Covered Amber Upper Bowl (F–J) + Crisp White Lower Bowl (A–E)
+    sectionSpecs = [
+      {
+        id: 'mcs-upper-amber',
+        title: 'Upper Covered Stand — Amber Bucket Seats (Rows F–J · Demo)',
+        subtitle: 'Shaded beneath Multan’s iconic curved teal-green roof canopy',
+        standAccent: '#D99B26',
+        rows: ['J', 'I', 'H', 'G', 'F'].map((label) => ({ label, seatsPerSide: 8 })),
+      },
+      {
+        id: 'mcs-lower-white',
+        title: 'Lower Covered Stand — White Bucket Seats (Rows A–E · Demo)',
+        subtitle: 'Closer to the boundary rope with fast outfield views',
+        standAccent: '#F8FAFC',
+        rows: ['E', 'D', 'C', 'B', 'A'].map((label) => ({ label, seatsPerSide: 8 })),
+      },
+    ];
+  } else if (isRcs) {
+    // Rawalpindi Cricket Stadium: Renovated 2024–25 Permanent Forest-Green Bucket Seats (A–J)
+    sectionSpecs = [
+      {
+        id: 'rcs-upper-green',
+        title: 'Upper Bowl — Renovated Green Bucket Seats (Rows F–J · Demo)',
+        subtitle: 'Elevated panoramic view with 2024–25 LED floodlight illumination',
+        standAccent: '#147A4B',
+        rows: ['J', 'I', 'H', 'G', 'F'].map((label) => ({ label, seatsPerSide: 8 })),
+      },
+      {
+        id: 'rcs-lower-green',
+        title: 'Lower Bowl — Boundary-Side Green Bucket Seats (Rows A–E · Demo)',
+        subtitle: 'Close-up pitch perspective in the renovated Pindi bowl',
+        standAccent: '#0E5A36',
+        rows: ['E', 'D', 'C', 'B', 'A'].map((label) => ({ label, seatsPerSide: 8 })),
       },
     ];
   } else {

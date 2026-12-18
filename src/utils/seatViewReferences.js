@@ -3,10 +3,10 @@
  *
  * STRICT SEPARATION:
  *  - GSL seat previews ONLY use clean photographs from /public/images/stadiums/gsl/
- *    (GSL1.jpg, GSL2.jpg, GSL5.jpg, GSL6.jpg — no watermarks, no construction photos).
  *  - NSK seat previews ONLY use clean photographs from /public/images/stadiums/nsk/
- *    (NSK2.jpg, NSK_ticketing_view_2.png, NSK_ticketing_view_3.png, NSK_ticketing_view_7.png).
- *  - GSL and NSK photographs are NEVER mixed.
+ *  - MCS seat previews ONLY use clean photographs from /public/images/stadiums/mcs/
+ *  - RCS seat previews ONLY use clean photographs from /public/images/stadiums/rcs/
+ *  - Stadium photographs are NEVER mixed across venues.
  *
  * DATA ACCURACY:
  *  - These are representative stand-view reference photographs, NOT exact seat-level
@@ -60,6 +60,52 @@ const NSK_REFERENCES = {
   },
 };
 
+const MCS_REFERENCES = {
+  pavilion: {
+    src: '/images/stadiums/mcs/MCS2.jpg',
+    label: 'MCS Main Pavilion — Central Pitch Reference',
+    perspective: 'Elevated Main Pavilion End view down the wicket toward the North Pavilion',
+  },
+  northEnd: {
+    src: '/images/stadiums/mcs/MCS15.jpg',
+    label: 'MCS North Pavilion & Terracotta Bowl Reference',
+    perspective: 'Full Multan Cricket Stadium bowl with curved teal canopies and terracotta facade',
+  },
+  coveredStand: {
+    src: '/images/stadiums/mcs/MCS1.jpg',
+    label: 'MCS Covered Stand — Spectator Night View Reference',
+    perspective: 'Under-canopy stand sightline across the lush outfield toward the pavilion',
+  },
+  aerialOverview: {
+    src: '/images/stadiums/mcs/MCS13.jpg',
+    label: 'MCS Upper Covered Bowl — Twilight Arena Reference',
+    perspective: 'High-angle matchday view beneath Multan’s six floodlight towers',
+  },
+};
+
+const RCS_REFERENCES = {
+  pavilion: {
+    src: '/images/stadiums/rcs/RCS.jpg',
+    label: 'RCS Pavilion End — Pitch & Shell End Media Center Reference',
+    perspective: 'Central Pavilion End view looking across the wicket toward the Shell End Media Center',
+  },
+  shellEnd: {
+    src: '/images/stadiums/rcs/RCS5.jpg',
+    label: 'RCS Shell End — View Toward Red & Blue Main Pavilion',
+    perspective: 'Straight-down-the-ground view facing the refurbished crimson & royal-blue Main Pavilion',
+  },
+  bowlStand: {
+    src: '/images/stadiums/rcs/RCS8.jpg',
+    label: 'RCS Renovated Stand — Green & White-Star Bucket Seats Reference',
+    perspective: 'Side-on spectator view across Pindi’s batting-friendly outfield and renovated pavilion',
+  },
+  aerialOverview: {
+    src: '/images/stadiums/rcs/RCS6.jpg',
+    label: 'RCS Upper Bowl — Pindi Stadium & Margalla Backdrop Reference',
+    perspective: 'Elevated overview of Rawalpindi Cricket Stadium with dual digital replay screens',
+  },
+};
+
 const NSK_OPPOSITE_STANDS = new Set([
   'wasim-akram',
   'asif-iqbal',
@@ -80,9 +126,13 @@ const GSL_FAR_END_STANDS = new Set([
   'far-end-box-seat',
 ]);
 
+const MCS_NORTH_STANDS = new Set(['waqar-younis', 'zaheer-abbas', 'javed-miandad']);
+
+const RCS_SHELL_STANDS = new Set(['shell-end-pavilion', 'javed-akhtar', 'azhar-mahmood']);
+
 /**
  * Returns a strictly stadium-matched representative reference image and framing
- * hint for any seat in GSL or NSK.
+ * hint for any seat in GSL, NSK, MCS, or RCS.
  */
 export function getSeatViewReference({ stadiumId, segmentId, sectionId, side }) {
   const objectPosition = side === 'left' ? '44% 50%' : '56% 50%';
@@ -118,6 +168,40 @@ export function getSeatViewReference({ stadiumId, segmentId, sectionId, side }) 
       objectPosition,
       disclaimer:
         'Representative pre-demolition National Stadium Karachi reference photo (illustrative — not exact photography from this individual seat; Phase 2 rebuild under way).',
+    };
+  }
+
+  if (stadiumId === 'multan-cricket-stadium') {
+    let ref = MCS_REFERENCES.coveredStand;
+    if (segmentId === 'main-pavilion') {
+      ref = MCS_REFERENCES.pavilion;
+    } else if (MCS_NORTH_STANDS.has(segmentId)) {
+      ref = MCS_REFERENCES.northEnd;
+    } else if (sectionId && sectionId.includes('upper')) {
+      ref = MCS_REFERENCES.aerialOverview;
+    }
+    return {
+      ...ref,
+      objectPosition,
+      disclaimer:
+        'Representative Multan Cricket Stadium stand-view reference photo (illustrative — not exact camera photography from this individual seat).',
+    };
+  }
+
+  if (stadiumId === 'rawalpindi-cricket-stadium') {
+    let ref = RCS_REFERENCES.bowlStand;
+    if (segmentId === 'main-pavilion') {
+      ref = RCS_REFERENCES.pavilion;
+    } else if (RCS_SHELL_STANDS.has(segmentId)) {
+      ref = RCS_REFERENCES.shellEnd;
+    } else if (sectionId && sectionId.includes('upper')) {
+      ref = RCS_REFERENCES.aerialOverview;
+    }
+    return {
+      ...ref,
+      objectPosition,
+      disclaimer:
+        'Representative Rawalpindi Cricket Stadium (Pindi Stadium) stand-view reference photo (illustrative — not exact camera photography from this individual seat).',
     };
   }
 

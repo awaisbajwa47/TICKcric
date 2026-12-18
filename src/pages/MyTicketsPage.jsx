@@ -17,6 +17,8 @@ const VENUE_FILTERS = [
   { id: 'all', label: 'All Stadiums' },
   { id: 'gaddafi-stadium-lahore', label: 'Gaddafi Stadium Lahore' },
   { id: 'national-stadium-karachi', label: 'National Stadium Karachi' },
+  { id: 'multan-cricket-stadium', label: 'Multan Cricket Stadium' },
+  { id: 'rawalpindi-cricket-stadium', label: 'Rawalpindi Cricket Stadium' },
 ];
 
 export default function MyTicketsPage() {
@@ -45,17 +47,18 @@ export default function MyTicketsPage() {
   }, [reloadTickets, isSupabaseConfigured]);
 
   const counts = useMemo(() => {
-    let gsl = 0;
-    let nsk = 0;
+    const map = {
+      all: passes.length,
+      'gaddafi-stadium-lahore': 0,
+      'national-stadium-karachi': 0,
+      'multan-cricket-stadium': 0,
+      'rawalpindi-cricket-stadium': 0,
+    };
     passes.forEach((p) => {
       const info = getTicketStadiumInfo(p);
-      if (info.stadiumId === 'national-stadium-karachi') {
-        nsk += 1;
-      } else {
-        gsl += 1;
-      }
+      map[info.stadiumId] = (map[info.stadiumId] || 0) + 1;
     });
-    return { all: passes.length, 'gaddafi-stadium-lahore': gsl, 'national-stadium-karachi': nsk };
+    return map;
   }, [passes]);
 
   const filteredPasses = useMemo(() => {
@@ -165,7 +168,7 @@ export default function MyTicketsPage() {
               No Demo E-Tickets Yet
             </h2>
             <p className="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-[#9CA3AF]">
-              Book seats for a fixture at Gaddafi Stadium Lahore or National Stadium Karachi to
+              Book seats for a fixture at Lahore, Karachi, Multan, or Rawalpindi to
               generate your TICKcric digital e-ticket with a unique verification QR code, PDF
               download, and print view.
             </p>

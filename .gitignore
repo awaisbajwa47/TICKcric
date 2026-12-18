@@ -18,6 +18,10 @@ Thumbs.db
 
 # Duplicate raw source archives/media in project root (staged cleanly under public/)
 /GSL.zip
+/MCS.zip
+/RCS.zip
+/MCS/
+/RCS/
 /NSK*.jpg
 /NSK*.png
 /Logo of TICKcric.jpeg

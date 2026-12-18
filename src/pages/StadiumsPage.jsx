@@ -16,9 +16,9 @@ export default function StadiumsPage() {
           Stadiums, Enclosures &amp; Seating Tiers
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-slate-400 sm:text-base">
-          Complete venue specifications for Gaddafi Stadium Lahore and National Stadium Karachi
-          (National Bank Cricket Arena): enclosure names, ticket categories, seat colours and
-          rebuild notes.
+          Complete venue specifications for Gaddafi Stadium Lahore, National Stadium Karachi,
+          Multan Cricket Stadium, and Rawalpindi Cricket Stadium (Pindi Stadium): enclosure names,
+          ticket categories, seat colours and venue updates.
         </p>
       </div>
 

@@ -33,11 +33,21 @@ function ringArcPath(rInner, rOuter, start, end) {
 const SHORT = {
   'Abdul Hafeez Kardar': ['A.H.', 'Kardar'],
   'Inzamam-ul-Haq': ['Inzamam-', 'ul-Haq'],
+  'Inzamam-ul-Haq Pavilion': ['Inzamam', 'Pavilion'],
   'Main Pavilion': ['Main', 'Pavilion'],
   'Main Pavilion Building': ['Main', 'Pavilion'],
+  'Shell End Media Center': ['Shell End', 'Media Ctr'],
   'Shahid Afridi / Saeed Anwar': ['Afridi /', 'S. Anwar'],
   'Mohammad Brothers': ['Mohd.', 'Brothers'],
   'Hanif Mohammad': ['Hanif', 'Mohd.'],
+  'Elahi Brothers': ['Elahi', 'Brothers'],
+  'Mushtaq Ahmed': ['Mushtaq', 'Ahmed'],
+  'Shoaib Akhtar': ['Shoaib', 'Akhtar'],
+  'Sohail Tanvir': ['Sohail', 'Tanvir'],
+  'Azhar Mahmood': ['Azhar', 'Mahmood'],
+  'Miran Bakhsh': ['Miran', 'Bakhsh'],
+  'Yasir Arafat': ['Yasir', 'Arafat'],
+  'Javed Akhtar': ['Javed', 'Akhtar'],
 };
 
 function labelLines(name) {
@@ -57,9 +67,12 @@ export default function StadiumMap({ stadium, selectedId, onSelect, highlightTie
 
   if (!stadium.layout) return null;
 
-  const isTwoTone = stadium.modelConfig?.colorScheme === 'twoToneGreenWhite';
-  const lowerGreen = stadium.modelConfig?.lowerSeatColor || '#15994E';
-  const upperWhite = stadium.modelConfig?.upperSeatColor || '#F1F5F9';
+  const colorScheme = stadium.modelConfig?.colorScheme || 'twoToneGreenWhite';
+  const isTwoTone = colorScheme === 'twoToneGreenWhite';
+  const isMultan = colorScheme === 'multanCanopy';
+  const isPindi = colorScheme === 'pindiGreenWhite';
+  const lowerColorToken = stadium.modelConfig?.lowerSeatColor || '#15994E';
+  const upperColorToken = stadium.modelConfig?.upperSeatColor || '#F1F5F9';
   const fieldTitle = stadium.name
     .replace(new RegExp(`\\s+${stadium.city}$`, 'i'), '')
     .toUpperCase();
@@ -73,7 +86,14 @@ export default function StadiumMap({ stadium, selectedId, onSelect, highlightTie
       aria-label={`${stadium.name} seating plan`}
     >
       {/* Outer concourse */}
-      <circle cx={C} cy={C} r={R_OUTER + 14} fill="#0F172A" stroke="#334155" strokeWidth="1" />
+      <circle
+        cx={C}
+        cy={C}
+        r={R_OUTER + 14}
+        fill={isMultan ? '#2A1812' : '#0F172A'}
+        stroke={isMultan ? '#9A523B' : '#334155'}
+        strokeWidth={isMultan ? '2.5' : '1'}
+      />
 
       {segments.map((seg) => {
         const tierMeta = getTierMeta(stadium.id, seg.tier);
@@ -98,7 +118,7 @@ export default function StadiumMap({ stadium, selectedId, onSelect, highlightTie
             : midNorm + 90;
 
         // Place labels cleanly in the white outer band for two-tone Gaddafi stands,
-        // or centered in the full wedge for pavilions / solid-colour Karachi stands.
+        // or centered in the full wedge for pavilions / Multan / Pindi / Karachi stands.
         const labelRadius =
           isTwoTone && !isPavilion && !radial ? (R_MID + R_OUTER) / 2 : (R_INNER + R_OUTER) / 2;
         const [lx, ly] = polar(labelRadius, seg.mid);
@@ -107,7 +127,15 @@ export default function StadiumMap({ stadium, selectedId, onSelect, highlightTie
 
         const textColor = isTwoTone
           ? '#0F172A'
-          : seg.seatTextColor || (isPavilion ? '#0F172A' : '#FFFFFF');
+          : isMultan
+            ? isPavilion
+              ? '#FFFFFF'
+              : '#0F172A'
+            : isPindi
+              ? seg.id === 'shell-end-pavilion'
+                ? '#0F172A'
+                : '#FFFFFF'
+              : seg.seatTextColor || (isPavilion ? '#0F172A' : '#FFFFFF');
 
         const strokeColor = isSelected ? '#10B981' : '#0F172A';
         const strokeWidth = isSelected ? 3 : 1.4;
@@ -124,22 +152,30 @@ export default function StadiumMap({ stadium, selectedId, onSelect, highlightTie
               {seg.gate ? ` — Gate ${seg.gate}` : ''}
             </title>
 
-            {isTwoTone && !isPavilion ? (
+            {(isTwoTone || isMultan) && !isPavilion ? (
               <>
-                {/* Lower bowl: Pakistan Green */}
+                {/* Lower bowl */}
                 <path
                   d={ringArcPath(R_INNER, R_MID, seg.start, seg.end)}
-                  fill={lowerGreen}
+                  fill={lowerColorToken}
                   stroke="#0F172A"
                   strokeWidth="1"
                 />
-                {/* Upper bowl: Crisp Stadium White */}
+                {/* Upper bowl */}
                 <path
                   d={ringArcPath(R_MID, R_OUTER, seg.start, seg.end)}
-                  fill={upperWhite}
+                  fill={upperColorToken}
                   stroke="#0F172A"
                   strokeWidth="1"
                 />
+                {/* Multan curved teal canopy rim */}
+                {isMultan && (
+                  <path
+                    d={ringArcPath(R_OUTER - 5.5, R_OUTER, seg.start, seg.end)}
+                    fill="#2F6F62"
+                    pointerEvents="none"
+                  />
+                )}
                 {/* Outer wedge border (highlights cleanly when selected) */}
                 <path
                   d={ringArcPath(R_INNER, R_OUTER, seg.start, seg.end)}
@@ -152,12 +188,36 @@ export default function StadiumMap({ stadium, selectedId, onSelect, highlightTie
               <>
                 <path
                   d={ringArcPath(R_INNER, R_OUTER, seg.start, seg.end)}
-                  fill={isPavilion ? '#E2E8F0' : seg.seatColor || lowerGreen}
+                  fill={
+                    isMultan && isPavilion
+                      ? '#15803D'
+                      : isPindi && isMainPavilion
+                        ? '#C81E2B'
+                        : isPavilion
+                          ? '#E2E8F0'
+                          : seg.seatColor || lowerColorToken
+                  }
                   stroke={strokeColor}
                   strokeWidth={strokeWidth}
                 />
-                {/* Crisp white parapet rim around Karachi's multi-colour stands */}
-                {!isTwoTone && !isPavilion && (
+                {/* Multan pavilion curved teal canopy rim */}
+                {isMultan && isPavilion && (
+                  <path
+                    d={ringArcPath(R_OUTER - 6.5, R_OUTER, seg.start, seg.end)}
+                    fill="#2F6F62"
+                    pointerEvents="none"
+                  />
+                )}
+                {/* Pindi Main Pavilion Royal Blue + White hospitality band */}
+                {isPindi && isMainPavilion && (
+                  <path
+                    d={ringArcPath(R_MID + 6, R_OUTER - 5, seg.start, seg.end)}
+                    fill="#1E3A8A"
+                    pointerEvents="none"
+                  />
+                )}
+                {/* Crisp white parapet rim around Karachi & Pindi stands */}
+                {!isTwoTone && !isMultan && !isPavilion && (
                   <path
                     d={ringArcPath(R_OUTER - 4.5, R_OUTER, seg.start, seg.end)}
                     fill="#F8FAFC"
@@ -166,7 +226,7 @@ export default function StadiumMap({ stadium, selectedId, onSelect, highlightTie
                   />
                 )}
                 {/* Pavilion facade accent band: Gold for Gaddafi, Royal Blue mosaic for Karachi */}
-                {isMainPavilion && (
+                {isMainPavilion && !isMultan && !isPindi && (
                   <path
                     d={ringArcPath(R_OUTER - 6, R_OUTER, seg.start, seg.end)}
                     fill={isTwoTone ? '#C69214' : '#1D4ED8'}
@@ -250,23 +310,27 @@ export default function StadiumMap({ stadium, selectedId, onSelect, highlightTie
       {/* Top plan header / clickable Far End Pavilion pill */}
       {stadium.topPlanLabel && (() => {
         const isKarachi = stadium.id === 'national-stadium-karachi';
-        const farEndSelected = selectedId === 'far-end-pavilion';
-        const farEndSeg = {
-          id: 'far-end-pavilion',
-          name: isKarachi ? 'Opposite Pavilion' : 'Far End Pavilion',
-          tier: 'pavilion',
-          gate: null,
-          note: isKarachi
-            ? 'Opposite pavilion at the Scoreboard / Media End.'
-            : 'Far End Pavilion (Far End Box/Seat) between Entrance A and Entrance B.',
-        };
+        const targetSeg = isMultan
+          ? segments.find((s) => s.id === 'waqar-younis')
+          : isPindi
+            ? segments.find((s) => s.id === 'shell-end-pavilion')
+            : {
+                id: 'far-end-pavilion',
+                name: isKarachi ? 'Opposite Pavilion' : 'Far End Pavilion',
+                tier: 'pavilion',
+                gate: null,
+                note: isKarachi
+                  ? 'Opposite pavilion at the Scoreboard / Media End.'
+                  : 'Far End Pavilion (Far End Box/Seat) between Entrance A and Entrance B.',
+              };
+        const farEndSelected = Boolean(targetSeg && selectedId === targetSeg.id);
         return (
           <g
-            onClick={() => onSelect?.(farEndSeg)}
+            onClick={() => targetSeg && onSelect?.(targetSeg)}
             className="cursor-pointer"
-            data-segment-id="far-end-pavilion"
+            data-segment-id={targetSeg?.id || 'far-end-pavilion'}
           >
-            <title>{farEndSeg.name} — Click to select</title>
+            <title>{targetSeg?.name || stadium.topPlanLabel} — Click to select</title>
             <rect
               x={C - 118}
               y={-15}

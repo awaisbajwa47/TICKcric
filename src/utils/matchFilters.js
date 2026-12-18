@@ -14,6 +14,8 @@ export const VENUE_OPTIONS = [
   { id: 'all', label: 'All Cities / Stadiums' },
   { id: 'gaddafi-stadium-lahore', label: 'Lahore — Gaddafi Stadium' },
   { id: 'national-stadium-karachi', label: 'Karachi — National Stadium' },
+  { id: 'multan-cricket-stadium', label: 'Multan — Multan Cricket Stadium' },
+  { id: 'rawalpindi-cricket-stadium', label: 'Rawalpindi — Pindi Cricket Stadium' },
 ];
 
 export const DATE_FILTER_OPTIONS = [

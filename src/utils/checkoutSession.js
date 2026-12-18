@@ -47,7 +47,11 @@ export function generateDemoBookingReference(stadiumId) {
       ? 'GSL'
       : stadiumId === 'national-stadium-karachi'
         ? 'NSK'
-        : 'VEN';
+        : stadiumId === 'multan-cricket-stadium'
+          ? 'MCS'
+          : stadiumId === 'rawalpindi-cricket-stadium'
+            ? 'RCS'
+            : 'VEN';
   const timePart = Date.now().toString(36).slice(-4).toUpperCase();
   const randPart = Math.random().toString(36).slice(2, 6).toUpperCase();
   return `TC-DEMO-${venueCode}-${timePart}${randPart}`;
