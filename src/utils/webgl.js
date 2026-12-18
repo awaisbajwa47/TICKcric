@@ -1,6 +1,6 @@
 /**
  * Detects whether WebGL is available in the current browser context.
- * Supports `?webgl=off` query param for deterministic fallback testing.
+ * Supports `?webgl=off` query param for users who prefer 2D fallback mode.
  */
 export function isWebGLAvailable() {
   if (typeof window === 'undefined' || typeof document === 'undefined') {
@@ -9,7 +9,7 @@ export function isWebGLAvailable() {
 
   try {
     const params = new URLSearchParams(window.location.search);
-    if (params.get('webgl') === 'off' || window.__TICKCRIC_DISABLE_WEBGL__ === true) {
+    if (params.get('webgl') === 'off') {
       return false;
     }
 

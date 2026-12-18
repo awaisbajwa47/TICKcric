@@ -72,21 +72,10 @@ export default function AdminRoute({ children }) {
             ADMIN ACCESS REQUIRED
           </h1>
           <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-[#9CA3AF]">
-            Your account (<strong className="text-white">{user.email}</strong>) has role{' '}
-            <code className="rounded bg-[#101820] px-1.5 py-0.5 text-xs text-[#F5B942]">
-              {profile?.role || 'customer'}
-            </code>
-            . Only accounts granted <code className="text-[#35D07F]">admin</code> privileges in the
-            database can access the TICKcric Admin Dashboard.
+            Your account (<strong className="text-white">{user.email}</strong>) does not have
+            administrator privileges. If you are a stadium operations manager, contact the project
+            owner to grant admin access.
           </p>
-
-          <div className="mt-5 rounded-2xl border border-[#213B33] bg-[#101820] p-4 text-left text-[11px] text-[#9CA3AF]">
-            <p className="font-semibold text-white">Project Owner Note (Grant Admin via SQL):</p>
-            <code className="mt-1.5 block overflow-x-auto rounded bg-[#172B25] p-2 font-mono text-[10.5px] text-[#35D07F]">
-              UPDATE public.profiles SET role = &apos;admin&apos; WHERE email = &apos;{user.email}
-              &apos;;
-            </code>
-          </div>
 
           <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <Link

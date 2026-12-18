@@ -93,6 +93,8 @@ export function AuthProvider({ children }) {
       email: email.trim(),
       password,
       options: {
+        emailRedirectTo:
+          typeof window !== 'undefined' ? `${window.location.origin}/login` : undefined,
         data: {
           full_name: fullName.trim(),
           phone: phone.trim(),
