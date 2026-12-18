@@ -29,8 +29,10 @@ Open **Supabase Dashboard → SQL Editor** and execute each file in order:
    - Synchronizes MCS and RCS enclosure diagram category colours (`MCS16.jpg` & `RCS4.png`) and preserves source spellings (including the `Miran Buksh / Imran Buksh` discrepancy label).
 8. [`supabase/migrations/008_add_mcs_odi_and_rcs_domestic_matches.sql`](./migrations/008_add_mcs_odi_and_rcs_domestic_matches.sql)
    - Idempotently adds the Pakistan vs New Zealand ODI at Multan and the National T20 Cup Twin Cities Clash at Rawalpindi (bringing both MCS and RCS to 4 diverse demo fixtures each across PSL, International, and Domestic formats).
-9. [`supabase/seed.sql`](./seed.sql)
-   - Complete idempotent seed script for all **4** stadiums, **16** demo matches, **59** enclosures, and **9,520** demo seats.
+9. [`supabase/migrations/009_align_gsl_nsk_enclosure_and_seat_uids.sql`](./migrations/009_align_gsl_nsk_enclosure_and_seat_uids.sql)
+   - Non-destructively aligns GSL (`ah-kardar`, `main-pavilion` `P-A..P-D`, `gallery-1` `G1-*`, `gallery-2` `G2-*`) and NSK (`shahid-afridi-saeed-anwar`) enclosure/seat UIDs with frontend `seatingGenerator.js` so 100% of stands across all 4 stadiums book cleanly on Supabase.
+10. [`supabase/seed.sql`](./seed.sql)
+   - Complete idempotent seed script for all **4** stadiums, **16** demo matches, all enclosures, and matching demo seats.
 
 ## 2b. Promoting an Admin Account (`/admin`)
 Users cannot self-promote to `admin` via the client app (blocked by RLS policy `profiles_update_own`). To grant an account access to `/admin`, run this in **Supabase Dashboard → SQL Editor**:

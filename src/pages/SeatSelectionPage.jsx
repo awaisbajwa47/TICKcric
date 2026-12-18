@@ -22,6 +22,7 @@ import SeatGrid from '../components/seating/SeatGrid';
 import SeatPreview from '../components/seating/SeatPreview';
 import BookingSummary from '../components/seating/BookingSummary';
 import ErrorBoundary, { MissingResourceCard } from '../components/common/ErrorBoundary';
+import TeamFlag from '../components/common/TeamFlag';
 
 export default function SeatSelectionPage() {
   const { matchId } = useParams();
@@ -284,8 +285,16 @@ export default function SeatSelectionPage() {
             <span className="rounded-md border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-300">
               {match.format} • {match.series}
             </span>
-            <h1 className="mt-2 font-display text-2xl font-bold text-white sm:text-3xl">
-              {match.homeTeam.flag} {matchTitle} {match.awayTeam.flag}
+            <h1 className="mt-2 flex flex-wrap items-center gap-2.5 font-display text-2xl font-bold text-white sm:text-3xl">
+              <span className="h-5 w-7 overflow-hidden rounded border border-white/20 shadow">
+                <TeamFlag code={match.homeTeam.code} title={match.homeTeam.name} />
+              </span>
+              <span>{match.homeTeam.name}</span>
+              <span className="text-[#35D07F]">VS</span>
+              <span>{match.awayTeam.name}</span>
+              <span className="h-5 w-7 overflow-hidden rounded border border-white/20 shadow">
+                <TeamFlag code={match.awayTeam.code} title={match.awayTeam.name} />
+              </span>
             </h1>
             <div className="mt-2 flex flex-wrap items-center gap-4 text-xs text-slate-300">
               <span className="inline-flex items-center gap-1.5">
