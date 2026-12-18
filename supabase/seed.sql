@@ -1,10 +1,10 @@
 -- ============================================================================
--- TICKcric Seed Script (Idempotent)
+-- TICKcric Seed Script (Idempotent — All 4 Stadiums)
 -- Populates:
---   - 2 Stadiums (Gaddafi Stadium Lahore & National Stadium Karachi)
---   - 8 Demo Matches
---   - All GSL & NSK Enclosures (matching frontend layout segment IDs)
---   - Individual Seats matching frontend seat UID format (stadium:segment:row-num)
+--   - 4 Stadiums: GSL (Lahore), NSK (Karachi), MCS (Multan), RCS (Rawalpindi)
+--   - 16 Demo Matches (5 GSL, 3 NSK, 4 MCS, 4 RCS)
+--   - 59 Enclosures matching frontend layout segment IDs & diagram colours
+--   - 9,520 Individual Seats matching frontend seat UID format (stadium:segment:row-num)
 -- ============================================================================
 
 -- 1. STADIUMS
@@ -31,6 +31,28 @@ VALUES
     '30,000 – 34,238',
     'Phase 2 rebuild under way (target 50,000 by March 2027)',
     true
+  ),
+  (
+    'multan-cricket-stadium',
+    'Multan Cricket Stadium',
+    'Multan Cricket Stadium',
+    'Multan',
+    'Punjab',
+    'Pakistan',
+    '30,000 – 35,000',
+    'International Venue · 30,000–35,000 Capacity',
+    false
+  ),
+  (
+    'rawalpindi-cricket-stadium',
+    'Rawalpindi Cricket Stadium',
+    'Rawalpindi Cricket Stadium (Pindi Stadium)',
+    'Rawalpindi',
+    'Punjab',
+    'Pakistan',
+    '15,000 – 20,000',
+    '2024–25 Renovated · 15,000–20,000 Capacity',
+    false
   )
 ON CONFLICT (id) DO UPDATE SET
   name = EXCLUDED.name,
@@ -122,6 +144,86 @@ VALUES
     '{"name":"Karachi Whites","code":"KHW"}'::jsonb,
     '{"name":"Sialkot Region","code":"SLK"}'::jsonb,
     CURRENT_DATE + 7, to_char(CURRENT_DATE + 7, 'Dy, DD Mon YYYY'), '10:00 AM PKT', 'scheduled', true, false
+  ),
+  (
+    'ms-vs-lq-psl-multan',
+    'multan-cricket-stadium',
+    'HBL PSL 12 — Punjab Derby',
+    'PSL',
+    'PSL',
+    '{"name":"Multan Sultans","code":"MS"}'::jsonb,
+    '{"name":"Lahore Qalandars","code":"LQ"}'::jsonb,
+    '2027-02-19', 'Fri, 19 Feb 2027', '7:30 PM PKT', 'scheduled', true, true
+  ),
+  (
+    'pak-vs-eng-2nd-test-mul',
+    'multan-cricket-stadium',
+    'ICC World Test Championship — Multan Test',
+    'International',
+    'Test',
+    '{"name":"Pakistan","code":"PAK"}'::jsonb,
+    '{"name":"England","code":"ENG"}'::jsonb,
+    '2027-05-12', 'Wed, 12 May 2027', '10:00 AM PKT', 'scheduled', true, false
+  ),
+  (
+    'mul-region-vs-faisalabad-dom-mul',
+    'multan-cricket-stadium',
+    'National T20 Cup — Multan Leg',
+    'Domestic',
+    'Domestic',
+    '{"name":"Multan Region","code":"MLR"}'::jsonb,
+    '{"name":"Faisalabad Wolves","code":"FSW"}'::jsonb,
+    CURRENT_DATE + 1, to_char(CURRENT_DATE + 1, 'Dy, DD Mon YYYY'), '7:00 PM PKT', 'scheduled', true, false
+  ),
+  (
+    'pak-vs-nz-2nd-odi-mul',
+    'multan-cricket-stadium',
+    'Pakistan vs New Zealand ODI Series',
+    'International',
+    'ODI',
+    '{"name":"Pakistan","code":"PAK"}'::jsonb,
+    '{"name":"New Zealand","code":"NZ"}'::jsonb,
+    '2027-04-13', 'Tue, 13 Apr 2027', '2:30 PM PKT', 'scheduled', true, false
+  ),
+  (
+    'iu-vs-pz-psl-pindi',
+    'rawalpindi-cricket-stadium',
+    'HBL PSL 12 — Pindi Showdown',
+    'PSL',
+    'PSL',
+    '{"name":"Islamabad United","code":"IU"}'::jsonb,
+    '{"name":"Peshawar Zalmi","code":"PZ"}'::jsonb,
+    '2027-02-23', 'Tue, 23 Feb 2027', '7:30 PM PKT', 'scheduled', true, true
+  ),
+  (
+    'pak-vs-sa-1st-odi-rwp',
+    'rawalpindi-cricket-stadium',
+    'Pakistan vs South Africa ODI Series',
+    'International',
+    'ODI',
+    '{"name":"Pakistan","code":"PAK"}'::jsonb,
+    '{"name":"South Africa","code":"SA"}'::jsonb,
+    '2027-04-16', 'Fri, 16 Apr 2027', '2:30 PM PKT', 'scheduled', true, false
+  ),
+  (
+    'pak-vs-aus-3rd-t20i-rwp',
+    'rawalpindi-cricket-stadium',
+    'Pakistan vs Australia T20I Series',
+    'International',
+    'T20I',
+    '{"name":"Pakistan","code":"PAK"}'::jsonb,
+    '{"name":"Australia","code":"AUS"}'::jsonb,
+    '2027-01-30', 'Sat, 30 Jan 2027', '7:00 PM PKT', 'scheduled', true, true
+  ),
+  (
+    'rwp-region-vs-isb-dom-rwp',
+    'rawalpindi-cricket-stadium',
+    'National T20 Cup — Twin Cities Clash',
+    'Domestic',
+    'Domestic',
+    '{"name":"Rawalpindi Region","code":"RWP"}'::jsonb,
+    '{"name":"Islamabad Region","code":"ISB"}'::jsonb,
+    CURRENT_DATE + 7, to_char(CURRENT_DATE + 7, 'Dy, DD Mon YYYY'), '7:00 PM PKT', 'scheduled', true, false
   )
 ON CONFLICT (id) DO NOTHING;
 
@@ -174,6 +276,36 @@ VALUES
   ('national-stadium-karachi:zaheer-abbas', 'national-stadium-karachi', 'zaheer-abbas', 'Zaheer Abbas', 'vvip', 'Hospitality & VVIP', NULL, 10000, '#5B4BC4')
 ON CONFLICT (id) DO NOTHING;
 
+-- 4b. ENCLOSURES — Multan Cricket Stadium (10 enclosures, MCS16.jpg colours & Gates 1–8)
+INSERT INTO public.enclosures (id, stadium_id, segment_id, name, tier_key, tier_name, gate, unit_price_pkr, seat_color)
+VALUES
+  ('multan-cricket-stadium:main-pavilion', 'multan-cricket-stadium', 'main-pavilion', 'Inzamam-ul-Haq Pavilion', 'pavilion', 'Hospitality', NULL, 12000, '#94A3B8'),
+  ('multan-cricket-stadium:waqar-younis', 'multan-cricket-stadium', 'waqar-younis', 'Waqar Younis', 'pavilion', 'Hospitality', NULL, 12000, '#94A3B8'),
+  ('multan-cricket-stadium:imran-khan', 'multan-cricket-stadium', 'imran-khan', 'Imran Khan', 'vip', 'VIP', 8, 6000, '#DC2626'),
+  ('multan-cricket-stadium:fazal-mahmood', 'multan-cricket-stadium', 'fazal-mahmood', 'Fazal Mahmood', 'vip', 'VIP', 1, 6000, '#DC2626'),
+  ('multan-cricket-stadium:zaheer-abbas', 'multan-cricket-stadium', 'zaheer-abbas', 'Zaheer Abbas', 'premium', 'Premium', 5, 3500, '#EAB308'),
+  ('multan-cricket-stadium:javed-miandad', 'multan-cricket-stadium', 'javed-miandad', 'Javed Miandad', 'premium', 'Premium', 4, 3500, '#EAB308'),
+  ('multan-cricket-stadium:elahi-brothers', 'multan-cricket-stadium', 'elahi-brothers', 'Elahi Brothers', 'firstClass', 'First Class', 3, 2200, '#16A34A'),
+  ('multan-cricket-stadium:wasim-akram', 'multan-cricket-stadium', 'wasim-akram', 'Wasim Akram', 'firstClass', 'First Class', 2, 2200, '#16A34A'),
+  ('multan-cricket-stadium:hanif-mohammad', 'multan-cricket-stadium', 'hanif-mohammad', 'Hanif Mohd', 'general', 'General', 7, 1200, '#2563EB'),
+  ('multan-cricket-stadium:mushtaq-ahmed', 'multan-cricket-stadium', 'mushtaq-ahmed', 'Mushtaq Ahmed', 'general', 'General', 6, 1200, '#2563EB')
+ON CONFLICT (id) DO NOTHING;
+
+-- 4c. ENCLOSURES — Rawalpindi Cricket Stadium (10 enclosures, RCS4.png colours & Gates 1–8)
+INSERT INTO public.enclosures (id, stadium_id, segment_id, name, tier_key, tier_name, gate, unit_price_pkr, seat_color)
+VALUES
+  ('rawalpindi-cricket-stadium:main-pavilion', 'rawalpindi-cricket-stadium', 'main-pavilion', 'Main Pavilion', 'pavilion', 'Pavilion / VIP Boxes', NULL, 14000, '#94A3B8'),
+  ('rawalpindi-cricket-stadium:shell-end-pavilion', 'rawalpindi-cricket-stadium', 'shell-end-pavilion', 'Shell End Media Center', 'pavilion', 'Pavilion / VIP Boxes', NULL, 14000, '#CBD5E1'),
+  ('rawalpindi-cricket-stadium:imran-khan', 'rawalpindi-cricket-stadium', 'imran-khan', 'Imran Khan', 'vip', 'VIP', 1, 6500, '#DC2626'),
+  ('rawalpindi-cricket-stadium:javed-akhtar', 'rawalpindi-cricket-stadium', 'javed-akhtar', 'Javed Akhter', 'vip', 'VIP', 4, 6500, '#DC2626'),
+  ('rawalpindi-cricket-stadium:azhar-mahmood', 'rawalpindi-cricket-stadium', 'azhar-mahmood', 'Azhar Mehmood', 'vip', 'VIP', 5, 6500, '#DC2626'),
+  ('rawalpindi-cricket-stadium:javed-miandad', 'rawalpindi-cricket-stadium', 'javed-miandad', 'Javed Miandad', 'vip', 'VIP', 8, 6500, '#DC2626'),
+  ('rawalpindi-cricket-stadium:shoaib-akhtar', 'rawalpindi-cricket-stadium', 'shoaib-akhtar', 'Shoaib Akhtar', 'premium', 'Premium', 2, 4000, '#EAB308'),
+  ('rawalpindi-cricket-stadium:sohail-tanvir', 'rawalpindi-cricket-stadium', 'sohail-tanvir', 'Sohail Tanveer', 'firstClass', 'First Class', 3, 2500, '#16A34A'),
+  ('rawalpindi-cricket-stadium:miran-bakhsh', 'rawalpindi-cricket-stadium', 'miran-bakhsh', 'Miran Buksh / Imran Buksh', 'general', 'General', 6, 1500, '#2563EB'),
+  ('rawalpindi-cricket-stadium:yasir-arafat', 'rawalpindi-cricket-stadium', 'yasir-arafat', 'Yasir Arafat', 'general', 'General', 7, 1500, '#2563EB')
+ON CONFLICT (id) DO NOTHING;
+
 -- 5. GENERATE SEATS FOR EVERY ENCLOSURE (mirrors frontend seatingGenerator.js UIDs)
 DO $$
 DECLARE
@@ -190,6 +322,12 @@ BEGIN
     IF enc.segment_id = 'main-pavilion' AND enc.stadium_id = 'national-stadium-karachi' THEN
       row_labels := ARRAY['B3-C','B3-B','B3-A','B2-C','B2-B','B2-A'];
       seats_per_row := 12;
+    ELSIF enc.stadium_id IN ('multan-cricket-stadium', 'rawalpindi-cricket-stadium') AND enc.tier_key = 'pavilion' THEN
+      row_labels := ARRAY['D','C','B','A'];
+      seats_per_row := 12;
+    ELSIF enc.stadium_id IN ('multan-cricket-stadium', 'rawalpindi-cricket-stadium') THEN
+      row_labels := ARRAY['J','I','H','G','F','E','D','C','B','A'];
+      seats_per_row := 16;
     ELSIF enc.segment_id IN ('main-pavilion', 'far-end-pavilion') OR enc.segment_id LIKE 'gallery-%' THEN
       row_labels := ARRAY['F','E','D','C','B','A'];
       seats_per_row := 12;

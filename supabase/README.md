@@ -1,6 +1,6 @@
 # TICKcric Supabase Setup & Migration Guide
 
-This directory contains the PostgreSQL schema, Row Level Security (RLS) policies, atomic seat-booking RPCs, and stadium seed data for **Gaddafi Stadium Lahore** and **National Stadium Karachi**.
+This directory contains the PostgreSQL schema, Row Level Security (RLS) policies, atomic seat-booking RPCs, and stadium seed data for **Gaddafi Stadium Lahore (GSL)**, **National Stadium Karachi (NSK)**, **Multan Cricket Stadium (MCS)**, and **Rawalpindi Cricket Stadium (RCS / Pindi Stadium)**.
 
 ## 1. Create Your Supabase Project
 1. Go to [https://supabase.com](https://supabase.com) and create a new project.
@@ -24,9 +24,13 @@ Open **Supabase Dashboard → SQL Editor** and execute each file in order:
 5. [`supabase/migrations/005_allow_sql_editor_admin_bootstrap.sql`](./migrations/005_allow_sql_editor_admin_bootstrap.sql)
    - Allows trusted SQL Editor (`postgres` / `supabase_admin`) and `service_role` sessions to bootstrap the initial admin while keeping non-admin client role changes blocked.
 6. [`supabase/migrations/006_add_mcs_and_rcs_stadiums.sql`](./migrations/006_add_mcs_and_rcs_stadiums.sql)
-   - Non-destructively adds **Multan Cricket Stadium (MCS)** and **Rawalpindi Cricket Stadium (RCS)** stadiums, 6 new matches, 20 enclosures, 2,752 seats, and updates `create_atomic_booking()` venue reference codes (`GSL`, `NSK`, `MCS`, `RCS`).
-7. [`supabase/seed.sql`](./seed.sql)
-   - Idempotently seeds GSL & NSK baseline records.
+   - Non-destructively adds **Multan Cricket Stadium (MCS)** and **Rawalpindi Cricket Stadium (RCS)** stadiums, initial MCS/RCS demo matches, 20 enclosures, 2,752 seats, and updates `create_atomic_booking()` venue reference codes (`GSL`, `NSK`, `MCS`, `RCS`).
+7. [`supabase/migrations/007_update_mcs_rcs_diagram_colors_and_names.sql`](./migrations/007_update_mcs_rcs_diagram_colors_and_names.sql)
+   - Synchronizes MCS and RCS enclosure diagram category colours (`MCS16.jpg` & `RCS4.png`) and preserves source spellings (including the `Miran Buksh / Imran Buksh` discrepancy label).
+8. [`supabase/migrations/008_add_mcs_odi_and_rcs_domestic_matches.sql`](./migrations/008_add_mcs_odi_and_rcs_domestic_matches.sql)
+   - Idempotently adds the Pakistan vs New Zealand ODI at Multan and the National T20 Cup Twin Cities Clash at Rawalpindi (bringing both MCS and RCS to 4 diverse demo fixtures each across PSL, International, and Domestic formats).
+9. [`supabase/seed.sql`](./seed.sql)
+   - Complete idempotent seed script for all **4** stadiums, **16** demo matches, **59** enclosures, and **9,520** demo seats.
 
 ## 2b. Promoting an Admin Account (`/admin`)
 Users cannot self-promote to `admin` via the client app (blocked by RLS policy `profiles_update_own`). To grant an account access to `/admin`, run this in **Supabase Dashboard → SQL Editor**:

@@ -257,6 +257,32 @@ export default function TeamFlag({ code, className = 'h-full w-full', title }) {
         </svg>
       );
 
+    case 'RWP':
+      // Rawalpindi Region — Pindi Forest Green & Crisp White
+      return (
+        <svg viewBox="0 0 120 80" preserveAspectRatio="xMidYMid slice" className={className} role="img" aria-label={title || 'Rawalpindi Region flag'}>
+          <rect width="120" height="80" fill="#0E5A36" />
+          <polygon points="0,0 64,0 92,40 64,80 0,80" fill="#16A34A" />
+          <polygon points="64,0 74,0 102,40 74,80 64,80 92,40" fill="#F8FAFC" />
+          <text x="42" y="48" textAnchor="middle" fill="#FFFFFF" fontWeight="800" fontSize="18" fontFamily="sans-serif">
+            RWP
+          </text>
+        </svg>
+      );
+
+    case 'ISB':
+      // Islamabad Region — Royal Blue & Crimson Diagonal
+      return (
+        <svg viewBox="0 0 120 80" preserveAspectRatio="xMidYMid slice" className={className} role="img" aria-label={title || 'Islamabad Region flag'}>
+          <rect width="120" height="80" fill="#1E3A8A" />
+          <polygon points="0,0 82,0 52,80 0,80" fill="#C81E2B" />
+          <polygon points="82,0 92,0 62,80 52,80" fill="#F5B942" />
+          <text x="60" y="50" textAnchor="middle" fill="#FFFFFF" fontWeight="800" fontSize="19" fontFamily="sans-serif">
+            ISB
+          </text>
+        </svg>
+      );
+
     default:
       return (
         <svg viewBox="0 0 120 80" preserveAspectRatio="xMidYMid slice" className={className} role="img" aria-label={title || 'Team flag'}>
